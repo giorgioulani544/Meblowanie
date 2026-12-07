@@ -1,0 +1,77 @@
+# Meblowanie – planer mieszkania 39 m² / 45 m²
+
+Aplikacja w przeglądarce do planowania umeblowania mieszkania z inwestycji SIM „KZN – Lubuskie Trójmiasto” (Nowa Sól).
+Działa w całości po stronie przeglądarki (bez serwera i bez instalacji), więc można ją hostować na GitHub Pages.
+
+## Co potrafi
+
+- **Dwa mieszkania do wyboru**: ok. 39 m² (2 pokoje, lokal zaznaczony na zdjęciu) i ok. 45 m² (2 pokoje z przedpokojem).
+- **Rzut 2D**: przeciąganie, obracanie, zmiana rozmiaru, przyciąganie do ścian i mebli, odległości od ścian,
+  wykrywanie kolizji (także meble blokujące otwieranie drzwi), miarka, siatka, podkład ze zdjęcia rzutu.
+- **Widok 3D**: orbita, widok z góry i **spacer po mieszkaniu** (W/A/S/D, na telefonie przyciski),
+  dzień (słońce wg godziny, balkon od wschodu) i wieczór (lampy świecą), otwarte/zamknięte drzwi, zrzut PNG.
+- **Elementy stałe**: kuchenka, zlewozmywak, umywalka, WC oraz wanna **lub** prysznic (przełącznik).
+  Wszystko inne dodajesz sam.
+- **Katalog** (~100 szablonów + gotowe zestawy): sofy, narożniki, fotele, stoliki, szafki RTV, **TV 55/65/75/85"**,
+  łóżka 90–200, szafy (zwykłe, przesuwne, z lustrem), komody, regały, stoły i krzesła, szafki kuchenne, lodówki,
+  wyposażenie łazienki, przedpokój, **dywany** (różne wzory), lampy, rośliny, obrazy, zasłony,
+  **lamele i panele z betonu dekoracyjnego**, a także **własne prostokąty / okręgi / ścianki**.
+- **Kolory i materiały**: czerń, biel, szarości (mat/połysk), **dąb artisan**, dąb naturalny/czarny, tkaniny, bouclé,
+  skóra, beton, spieki, metal, szkło.
+- **Ściany i podłogi**: farby, beton dekoracyjny (płyty i gładki), cegła, spiek, **lamele na całą ścianę**,
+  płytki; podłogi: panele, deska, jodełka, mikrocement, płytki, lastryko. Szybkie style jednym kliknięciem.
+  Kolor drzwi, ram okien, listew i sufitu.
+- **Lista zakupów**: ceny, budżet, linki, notatki, eksport CSV.
+- **Zapis w IndexedDB**: autozapis, wiele projektów (wariantów) na mieszkanie, **wersje** (historia zmian),
+  cofnij/ponów, eksport/import projektu w JSON (przeniesienie na inne urządzenie).
+- **Korekta układu**: przesuwanie ścian i okien/drzwi, wpisywanie dokładnych wymiarów,
+  skalowanie całego mieszkania do podanego metrażu lub wymiarów pokoju, wysokość pomieszczeń.
+
+## Skąd wymiary?
+
+Wymiary zostały odczytane ze zdjęć rzutu z prezentacji (`docs/plan-budynku.jpg`, `docs/plan-zblizenie.jpg`).
+Skala została dobrana tak, aby powierzchnie wynosiły ok. **39 m²** i **45 m²** (≈1,27 cm na piksel zdjęcia).
+Symbole mebli na rzucie dewelopera są narysowane mniejsze niż w rzeczywistości, więc nie nadawały się do kalibracji
+(łóżko z rzutu dawałoby metraż ok. 58 m²). Są to więc **wymiary szacunkowe** – przed zakupem mebli na wymiar
+sprawdź kartę lokalu i popraw układ w zakładce **Układ** (np. funkcją „Skaluj” do dokładnego metrażu).
+Na rzucie strzałka północy wskazuje w prawo – balkon i okna są od strony wschodniej.
+
+## Uruchomienie na GitHub Pages
+
+1. Na GitHubie wejdź w **Settings → Pages**.
+2. W „Build and deployment” wybierz **Source: Deploy from a branch**.
+3. Wybierz gałąź z aplikacją (np. `main` po scaleniu albo bieżącą gałąź) i folder **`/ (root)`**, zapisz.
+4. Po minucie aplikacja będzie pod adresem `https://<użytkownik>.github.io/Meblowanie/`.
+
+Plik `.nojekyll` wyłącza przetwarzanie Jekyllem – pliki są serwowane bez zmian.
+
+## Uruchomienie lokalne
+
+Moduły ES wymagają serwera HTTP (nie działa przez `file://`):
+
+```bash
+python3 -m http.server 8000
+# potem otwórz http://localhost:8000
+```
+
+## Skróty klawiszowe
+
+| Klawisz | Działanie |
+|---|---|
+| Delete / Backspace | usuń zaznaczone |
+| Ctrl+D, Ctrl+C / Ctrl+V | duplikuj, kopiuj / wklej |
+| R lub E / Q (Shift = 15°) | obrót w prawo / w lewo o 90° |
+| Strzałki (Shift = 10 cm) | przesuń o 1 cm |
+| Ctrl+Z / Ctrl+Y | cofnij / ponów |
+| Shift + przeciąganie | zaznacz wiele |
+| Alt podczas przeciągania | bez przyciągania |
+| 1 / 2 / 3 | widok 2D / 2D+3D / 3D |
+| W/A/S/D, strzałki | chodzenie w trybie „Spacer” |
+
+## Technikalia
+
+- Czysty JavaScript (moduły ES), bez kroku budowania; three.js r170 dołączony w `vendor/three` (licencja MIT).
+- Tekstury (drewno, beton, marmur, płytki, tkaniny, dywany) są generowane proceduralnie na `<canvas>`.
+- Struktura: `js/layouts.js` (układy mieszkań), `js/catalog.js` (szablony), `js/materials.js`,
+  `js/plan2d.js` (rzut), `js/view3d.js` + `js/models3d.js` (3D), `js/store.js` + `js/db.js` (stan, IndexedDB),
+  `js/ui.js` (interfejs).
