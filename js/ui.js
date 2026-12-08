@@ -34,6 +34,7 @@ export class UI {
     this.buildTopbar();
     this.buildSidebar();
     this.buildViewToolbars();
+    this.buildMobileNav();
     this.setView(this.view);
     store.on('project', (info) => this.onProject(info));
     store.on('selection', () => this.renderProps());
@@ -75,7 +76,13 @@ export class UI {
     const top = $('#topbar');
     top.innerHTML = '';
     this.layoutSwitch = h('div', { class: 'seg', role: 'tablist', title: 'Wybór mieszkania' });
-    this.projSelect = h('select', { class: 'proj-select', title: 'Projekt (wariant aranżacji)', onchange: (e) => store.openProject(e.target.value) });
+    this.projSelect = h('select', { class: 'proj-select', title: 'Projekt (wariant aranżacji)', onchange: (e) => {
+      const v = e.target.value;
+      if (v.startsWith('new:')) {
+        e.target.value = store.project?.id || '';
+        this.showNewProject(v.slice(4));
+      } else store.openProject(v);
+    } });
     const menuBtn = h('button', { class: 'btn icon', title: 'Menu projektu', onclick: (e) => this.openProjectMenu(e.currentTarget) }, '⋯');
     this.undoBtn = h('button', { class: 'btn icon', title: 'Cofnij (Ctrl+Z)', onclick: () => store.undo() }, '↶');
     this.redoBtn = h('button', { class: 'btn icon', title: 'Ponów (Ctrl+Y)', onclick: () => store.redo() }, '↷');
@@ -84,7 +91,6 @@ export class UI {
     );
     this.saveEl = h('span', { class: 'save-state' });
     top.append(
-      h('button', { class: 'btn icon only-mobile', title: 'Katalog i narzędzia', onclick: () => document.body.classList.toggle('show-side') }, '☰'),
       h('div', { class: 'brand' }, h('span', { class: 'logo' }, '▦'), h('span', { class: 'brand-name' }, 'Meblowanie')),
       this.layoutSwitch,
       h('div', { class: 'proj' }, this.projSelect, menuBtn),
@@ -93,7 +99,7 @@ export class UI {
       this.saveEl,
       h('div', { class: 'grp' }, this.undoBtn, this.redoBtn),
       this.viewSeg,
-      h('button', { class: 'btn icon', title: 'Pomoc', onclick: () => this.showHelp() }, '?'),
+      h('button', { class: 'btn icon help-btn', title: 'Pomoc', onclick: () => this.showHelp() }, '?'),
     );
   }
   renderLayoutSwitch() {
@@ -122,6 +128,9 @@ export class UI {
       for (const x of list) g.append(h('option', { value: x.id, selected: p && p.id === x.id }, x.name));
       s.append(g);
     }
+    const gn = h('optgroup', { label: 'Nowy projekt' });
+    for (const id of LAYOUT_IDS) gn.append(h('option', { value: 'new:' + id }, `＋ Nowy projekt – ${LAYOUTS[id].name}…`));
+    s.append(gn);
     this.renderLayoutSwitch();
   }
   renderSaveState() {
@@ -150,6 +159,8 @@ export class UI {
       ...(canShareLink ? [['Udostępnij link do projektu…', () => this.shareLink()]] : []),
       null,
       ['Usuń projekt…', () => this.deleteProject(), 'danger'],
+      null,
+      ['Pomoc i skróty', () => this.showHelp()],
     ];
     this.popup(anchor, items);
   }
@@ -208,6 +219,9 @@ export class UI {
       h('button', { class: 'btn sm', title: 'Przybliż', onclick: () => P.zoomAt(1.25, P.cw / 2, P.ch / 2) }, '+'),
       h('button', { class: 'btn sm', title: 'Oddal', onclick: () => P.zoomAt(0.8, P.cw / 2, P.ch / 2) }, '−'),
       h('span', { class: 'sep' }),
+      h('button', { class: 'btn sm tb-more-btn', onclick: (e) => this.toggleToolbarMore(t2, e) }, 'Widok ▾'),
+    );
+    t2.append(h('div', { class: 'tb-more' },
       tog('snap', 'Przyciąganie', 'Przyciąganie do ścian i mebli (Alt – chwilowo wyłącz)'),
       tog('dims', 'Wymiary', 'Wymiary pomieszczeń'),
       tog('guides', 'Odległości', 'Odległości zaznaczonego mebla od ścian'),
@@ -217,7 +231,7 @@ export class UI {
       tog('measure', '📏 Miarka', 'Mierz odległość – przeciągnij po rzucie (Shift = w poziomie/pionie)', (on) => {
         if (!on) P.measureLine = null;
       }),
-    );
+    ));
     this.status2d = $('#status2d');
 
     // ---- 3D
@@ -267,13 +281,16 @@ export class UI {
     };
     t3.append(
       camSeg,
-      roomSel,
-      lightSeg,
-      hourWrap,
-      t3tog('autoHide', 'Ukryj ściany', 'Automatycznie ukrywaj ściany zasłaniające widok'),
-      t3tog('ceiling', 'Sufit', 'Pokaż sufit w trybie orbity'),
-      t3tog('doorsOpen', 'Drzwi otwarte', 'Otwórz / zamknij drzwi'),
-      h('button', { class: 'btn sm', title: 'Zapisz widok jako PNG', onclick: () => this.exportPNG('3d') }, '📷'),
+      h('button', { class: 'btn sm tb-more-btn', onclick: (e) => this.toggleToolbarMore(t3, e) }, 'Opcje ▾'),
+      h('div', { class: 'tb-more' },
+        roomSel,
+        lightSeg,
+        hourWrap,
+        t3tog('autoHide', 'Ukryj ściany', 'Automatycznie ukrywaj ściany zasłaniające widok'),
+        t3tog('ceiling', 'Sufit', 'Pokaż sufit w trybie orbity'),
+        t3tog('doorsOpen', 'Drzwi otwarte', 'Otwórz / zamknij drzwi'),
+        h('button', { class: 'btn sm', title: 'Zapisz widok jako PNG', onclick: () => this.exportPNG('3d') }, '📷'),
+      ),
     );
     const refreshCam = () => {
       for (const b of camBtns) b.classList.toggle('on', b.dataset.k === V.opts.mode);
@@ -304,6 +321,19 @@ export class UI {
       return b;
     };
     pad.append(keyBtn('fwd', '▲', 'up'), keyBtn('turnL', '⟲', 'left'), keyBtn('back', '▼', 'down'), keyBtn('turnR', '⟳', 'right'));
+  }
+  toggleToolbarMore(tb, e) {
+    const open = !tb.classList.contains('open');
+    document.querySelectorAll('.toolbar.open').forEach((x) => x.classList.remove('open'));
+    if (!open) return;
+    tb.classList.add('open');
+    e?.stopPropagation();
+    const close = (ev) => {
+      if (tb.contains(ev.target)) return;
+      tb.classList.remove('open');
+      document.removeEventListener('pointerdown', close, true);
+    };
+    setTimeout(() => document.addEventListener('pointerdown', close, true));
   }
   renderRoomSelect() {
     const s = this.roomSel;
@@ -346,16 +376,65 @@ export class UI {
       ['list', 'Lista', 'furnish'],
     ];
     for (const [k, l, mode] of tabs) {
-      this.tabsEl.append(h('button', { 'data-k': k, onclick: () => {
-        this.tab = k;
-        store.setMode(mode);
-        this.renderSidebar();
-        this.renderTabs();
-        this.renderStatus();
-      } }, l));
+      this.tabsEl.append(h('button', { 'data-k': k, onclick: () => this.setTab(k) }, l));
     }
     this.sideBody = h('div', { class: 'side-body' });
     side.append(this.tabsEl, this.sideBody);
+  }
+  setTab(k) {
+    const mode = { catalog: 'furnish', list: 'furnish', finish: 'finish', layout: 'layout' }[k];
+    this.tab = k;
+    store.setMode(mode);
+    this.renderSidebar();
+    this.renderTabs();
+    this.renderStatus();
+  }
+
+  // ---- dolny pasek nawigacji (telefon)
+  buildMobileNav() {
+    const nav = $('#mnav');
+    if (!nav) return;
+    const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const ICON = {
+      catalog: svg('<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2z"/><path d="M5 18v2M19 18v2"/>'),
+      finish: svg('<rect x="3" y="3" width="15" height="6" rx="1.5"/><path d="M18 6h3v6h-9v3"/><rect x="10.5" y="15" width="3" height="6" rx="1"/>'),
+      layout: svg('<path d="M3 3h18v18H3z"/><path d="M3 12h7v9M14 3v7h7"/>'),
+      list: svg('<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
+      arr: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>'),
+    };
+    nav.innerHTML = '';
+    this.mnavBtns = [['catalog', 'Meble'], ['finish', 'Ściany'], ['layout', 'Układ'], ['list', 'Lista'], ['arr', 'Aranżacje']].map(([k, l]) => {
+      const ico = h('span', { class: 'ico' });
+      ico.innerHTML = ICON[k];
+      return h('button', { 'data-k': k, onclick: () => this.mobileNav(k) }, ico, h('span', { class: 'lbl' }, l));
+    });
+    nav.append(...this.mnavBtns);
+    new MutationObserver(() => this.renderMobileNav()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    this.renderMobileNav();
+  }
+  mobileNav(k) {
+    const body = document.body;
+    if (k === 'arr') {
+      body.classList.remove('show-side');
+      this.showArrangements(store.project?.layoutId);
+      return;
+    }
+    if (body.classList.contains('show-side') && this.tab === k) {
+      body.classList.remove('show-side');
+      return;
+    }
+    if (this.tab !== k) this.setTab(k);
+    store.select([]);
+    store.selectOther(null);
+    body.classList.add('show-side');
+    this.renderMobileNav();
+  }
+  renderMobileNav() {
+    const open = document.body.classList.contains('show-side');
+    for (const b of this.mnavBtns || []) {
+      b.classList.toggle('on', open && b.dataset.k === this.tab);
+      b.classList.toggle('cur', b.dataset.k === this.tab);
+    }
   }
   renderTabs() {
     // zgodność trybu z zakładką (np. po zmianie trybu z klawiatury)
@@ -365,6 +444,7 @@ export class UI {
       this.renderSidebar();
     }
     for (const b of this.tabsEl.querySelectorAll('button')) b.classList.toggle('on', b.dataset.k === this.tab);
+    this.renderMobileNav();
     document.body.dataset.mode = store.mode;
     this.plan.render();
     this.view3d.updateSelection?.();
@@ -490,6 +570,7 @@ export class UI {
       const items = set.items.map((s) => itemFromTemplate(findTemplate(s.k), wx + s.x, wy + s.y, s.rot || 0));
       store.addItems(items);
       this.toast(`Dodano: ${set.n}`);
+      if (window.innerWidth < 900) document.body.classList.remove('show-side');
       return;
     }
     const it = itemFromTemplate(tpl, wx, wy, 0);
@@ -883,6 +964,7 @@ export class UI {
     panel.innerHTML = '';
     const p = store.project;
     if (!p) return;
+    panel.append(h('button', { class: 'sheet-handle', title: 'Rozwiń / zwiń panel', 'aria-label': 'Rozwiń lub zwiń panel', onclick: () => document.body.classList.toggle('sheet-full') }, h('i')));
     const sel = store.selectedItems();
     document.body.classList.toggle('has-sel', !!(sel.length || store.other));
     if (sel.length === 1) this.itemProps(panel, sel[0]);
@@ -942,6 +1024,17 @@ export class UI {
     const movable = store.canMove(it);
     const set = (fn) => store.change(() => fn(it));
     this.head(panel, it.name || T.label, T.label + (it.fixed ? ' · element stały' : ''));
+    if (movable) {
+      // szybkie akcje (na telefonie na samej górze panelu)
+      const rot = (d) => set((i) => (i.rot = ((((i.rot || 0) + d) % 360) + 360) % 360));
+      panel.append(h('div', { class: 'quick' },
+        h('button', { class: 'btn', title: 'Obróć w lewo', onclick: () => rot(-90) }, h('b', {}, '⟲'), h('span', {}, '90°')),
+        h('button', { class: 'btn', title: 'Obróć w prawo', onclick: () => rot(90) }, h('b', {}, '⟳'), h('span', {}, '90°')),
+        h('button', { class: 'btn', title: 'Dosuń tyłem do ściany', onclick: () => this.snapSelectedToWall() }, h('b', {}, '⇥'), h('span', {}, 'Do ściany')),
+        h('button', { class: 'btn', title: 'Duplikuj', onclick: () => store.duplicateSelected() }, h('b', {}, '⧉'), h('span', {}, 'Kopia')),
+        h('button', { class: 'btn danger', title: 'Usuń', onclick: () => store.deleteSelected() }, h('b', {}, '✕'), h('span', {}, 'Usuń')),
+      ));
+    }
     if (it.fixed) {
       panel.append(h('div', { class: 'note small' }, store.project.settings.unlockFixed ? 'Element stały (odblokowany do przesuwania).' : 'Element stały z projektu – zostaje na miejscu. Możesz zmienić jego kolor/opcje. Aby przesunąć, odblokuj w zakładce „Układ”.'));
       if (it.id === 'fx-bath') {
