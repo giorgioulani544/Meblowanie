@@ -8,6 +8,8 @@ import { computeFaces, faceFinish, faceLabel, defaultFinish, OUTSIDE } from './f
 import { drawThumb, drawSymbol } from './symbols2d.js';
 import { texCanvas, TEX } from './textures.js';
 import { moveWall } from './plan2d.js';
+import { ARRANGEMENTS, PALETTES, PLANS, buildArrangement, applyPalette, paletteSwatches } from './arrangements.js';
+import { arrangementThumbURL, projectToHash, canShareLink } from './gallery.js';
 import {
   h, clamp, clone, uid, fmtArea, fmtMoney, polyArea, polyBounds, pointInPoly, polyLabelPoint, rad, download, esc, rectCorners, toWorld,
 } from './util.js';
@@ -86,6 +88,7 @@ export class UI {
       h('div', { class: 'brand' }, h('span', { class: 'logo' }, '▦'), h('span', { class: 'brand-name' }, 'Meblowanie')),
       this.layoutSwitch,
       h('div', { class: 'proj' }, this.projSelect, menuBtn),
+      h('button', { class: 'btn arr-btn', title: 'Gotowe aranżacje – kilkanaście układów i palet ścian', onclick: () => this.showArrangements(store.project?.layoutId) }, '✦ Aranżacje'),
       h('div', { class: 'spacer' }),
       this.saveEl,
       h('div', { class: 'grp' }, this.undoBtn, this.redoBtn),
@@ -134,6 +137,7 @@ export class UI {
   }
   openProjectMenu(anchor) {
     const items = [
+      ['✦ Gotowe aranżacje…', () => this.showArrangements(store.project?.layoutId)],
       ['Nowy projekt…', () => this.showNewProject(store.project?.layoutId)],
       ['Duplikuj projekt', () => store.duplicateProject()],
       ['Zmień nazwę…', () => this.renameProject()],
@@ -143,6 +147,7 @@ export class UI {
       ['Pobierz widok 3D PNG', () => this.exportPNG('3d')],
       ['Eksport projektu (JSON)', () => this.exportJSON()],
       ['Import projektu (JSON)…', () => this.importJSON()],
+      ...(canShareLink ? [['Udostępnij link do projektu…', () => this.shareLink()]] : []),
       null,
       ['Usuń projekt…', () => this.deleteProject(), 'danger'],
     ];
@@ -557,19 +562,21 @@ export class UI {
     const S = p.settings;
     body.append(
       h('p', { class: 'muted small' }, 'Kliknij ścianę na rzucie (kolorowy pas przy ścianie) lub w widoku 3D, aby wybrać farbę, beton dekoracyjny, lamele lub płytki. Kliknij podłogę, aby zmienić podłogę pomieszczenia.'),
-      h('h3', {}, 'Szybkie style'),
+      h('h3', {}, 'Palety (ściany, podłogi, łazienka, stolarka)'),
     );
-    const styles = [
-      ['Biel + dąb', { walls: 'paint_white', floor: 'oak_artisan_planks', bath: 'tiles_grey', bathFloor: 'tiles_grey' }],
-      ['Szarości + beton', { walls: 'paint_light_grey', floor: 'grey_planks', bath: 'tiles_graphite', bathFloor: 'tiles_black', accent: 'concrete_panels' }],
-      ['Ciepła biel + jodełka', { walls: 'paint_warm', floor: 'herringbone', bath: 'tiles_white', bathFloor: 'terrazzo' }],
-      ['Grafit + mikrocement', { walls: 'paint_white', floor: 'microcement', bath: 'concrete', bathFloor: 'microcement', accent: 'paint_graphite' }],
-    ];
-    const stylesEl = h('div', { class: 'styles' });
-    for (const [name, st] of styles) {
-      stylesEl.append(h('button', { class: 'btn', onclick: () => this.applyStyle(st) }, name));
+    const withFurn = h('input', { type: 'checkbox', checked: this.palFurniture ?? true, onchange: (e) => (this.palFurniture = e.target.checked) });
+    const stylesEl = h('div', { class: 'styles pals' });
+    for (const [id, P] of Object.entries(PALETTES)) {
+      stylesEl.append(h('button', { class: 'btn pal-btn', title: P.d, onclick: () => this.applyPaletteToCurrent(id, withFurn.checked) },
+        h('span', { class: 'pal-strip' }, ...paletteSwatches(P).map(([c]) => h('i', { style: { background: c } }))),
+        h('span', {}, P.n),
+      ));
     }
-    body.append(stylesEl);
+    body.append(
+      stylesEl,
+      h('label', { class: 'row chk' }, h('span', {}, 'Także kolory kuchni, szaf, sof i stołów'), withFurn),
+      h('button', { class: 'btn sm', onclick: () => this.showArrangements(p.layoutId) }, '✦ Zobacz gotowe aranżacje z meblami…'),
+    );
 
     body.append(h('h3', {}, 'Pomieszczenia'));
     for (const r of L.rooms) {
@@ -1270,11 +1277,11 @@ export class UI {
   }
 
   // ======================================================================= okna dialogowe
-  modal(title, content, { wide = false, closable = true } = {}) {
+  modal(title, content, { wide = false, xwide = false, closable = true } = {}) {
     document.querySelectorAll('.modal-bg').forEach((e) => e.remove());
     const close = () => bg.remove();
     const bg = h('div', { class: 'modal-bg', onclick: (e) => closable && e.target === bg && close() },
-      h('div', { class: 'modal' + (wide ? ' wide' : '') },
+      h('div', { class: 'modal' + (wide ? ' wide' : '') + (xwide ? ' xwide' : '') },
         h('div', { class: 'modal-head' }, h('h2', {}, title), closable ? h('button', { class: 'btn icon', onclick: close }, '×') : null),
         h('div', { class: 'modal-body' }, content),
       ),
@@ -1319,10 +1326,117 @@ export class UI {
       name,
       h('div', { class: 'btn-row end' },
         h('button', { class: 'btn', onclick: () => go(false) }, 'Pusty (tylko elementy stałe)'),
-        h('button', { class: 'btn primary', onclick: () => go(true) }, 'Z przykładową aranżacją'),
+        h('button', { class: 'btn', onclick: () => go(true) }, 'Z przykładową aranżacją'),
+        h('button', { class: 'btn primary', onclick: () => {
+          close();
+          this.showArrangements(chosen, { first });
+        } }, '✦ Wybierz z gotowych aranżacji…'),
       ),
     );
     const close = this.modal(first ? 'Witaj! Urządźmy mieszkanie' : 'Nowy projekt', content, { wide: true, closable: !first || !!store.project });
+  }
+  applyPaletteToCurrent(id, furniture = true) {
+    store.change((p) => applyPalette(p, id, { furniture }));
+    this.toast(`Paleta „${PALETTES[id].n}” – ściany, podłogi${furniture ? ', kuchnia i meble' : ''} (Ctrl+Z / ↶ cofa).`);
+  }
+  showArrangements(layoutId, { first = false } = {}) {
+    let lid = layoutId || store.project?.layoutId || 'm39';
+    const tabs = h('div', { class: 'seg' });
+    const grid = h('div', { class: 'arr-grid' });
+    const render = () => {
+      tabs.innerHTML = '';
+      for (const id of LAYOUT_IDS) {
+        const n = ARRANGEMENTS.filter((a) => a.layoutId === id).length;
+        tabs.append(h('button', { class: lid === id ? 'on' : '', onclick: () => {
+          lid = id;
+          render();
+        } }, `${LAYOUTS[id].name} (${n})`));
+      }
+      grid.innerHTML = '';
+      const list = ARRANGEMENTS.filter((a) => a.layoutId === lid);
+      // miniatury rysujemy partiami, żeby okno pojawiło się od razu
+      const cards = list.map((a) => {
+        const P = PALETTES[a.palette];
+        const plan = PLANS[a.plan];
+        const img = h('img', { alt: a.name, loading: 'lazy' });
+        const sameLayout = store.project && store.project.layoutId === a.layoutId;
+        const card = h('div', { class: 'arr-card' },
+          h('div', { class: 'arr-thumb' }, img),
+          h('div', { class: 'arr-info' },
+            h('b', {}, P.n),
+            h('div', { class: 'arr-plan' }, plan.n),
+            h('div', { class: 'pal-strip big' }, ...paletteSwatches(P).map(([c, t]) => h('i', { style: { background: c }, title: t }))),
+            h('p', { class: 'small muted' }, P.d),
+            h('details', { class: 'small' }, h('summary', {}, 'Układ mebli'), h('p', { class: 'muted' }, plan.d)),
+            h('div', { class: 'btn-row' },
+              h('button', { class: 'btn primary sm', onclick: () => this.createFromArrangement(a, close) }, 'Utwórz projekt'),
+              sameLayout ? h('button', { class: 'btn sm', title: 'Nałóż tylko ściany, podłogi i kolory na bieżący projekt (meble zostają na miejscach)', onclick: () => {
+                close();
+                this.applyPaletteToCurrent(a.palette, true);
+              } }, 'Tylko kolory') : null,
+            ),
+          ),
+        );
+        return [card, img, a];
+      });
+      grid.append(...cards.map((c) => c[0]));
+      let i = 0;
+      const step = () => {
+        if (!grid.isConnected && i > 0) return;
+        const until = performance.now() + 30;
+        while (i < cards.length && performance.now() < until) {
+          const [, img, a] = cards[i++];
+          img.src = arrangementThumbURL(buildArrangement(a.id));
+        }
+        if (i < cards.length) setTimeout(step, 0);
+      };
+      setTimeout(step, 0);
+    };
+    const content = h('div', { class: 'arr' },
+      h('div', { class: 'arr-top' }, tabs, h('span', { class: 'muted small' }, 'Każda aranżacja tworzy nowy projekt (Twoje obecne projekty zostają bez zmian). Potem wszystko możesz dowolnie zmieniać.')),
+      grid,
+    );
+    const close = this.modal('✦ Gotowe aranżacje', content, { wide: true, xwide: true, closable: !first || !!store.project });
+    render();
+  }
+  async createFromArrangement(a, close) {
+    const A = buildArrangement(a.id);
+    close && close();
+    await store.createProject(a.layoutId, { name: `${PALETTES[a.palette].n} – ${PLANS[a.plan].n}`, preset: A });
+    this.plan.fit();
+    this.view3d.resetCamera?.();
+    if (this.view === '2d' && window.innerWidth >= 900) this.setView('split');
+    this.toast('Utworzono projekt z aranżacji – zmieniaj meble, kolory i ściany dowolnie.');
+  }
+  async shareLink() {
+    let url;
+    try {
+      url = `${location.origin}${location.pathname}#${await projectToHash(store.project)}`;
+    } catch (e) {
+      alert('Nie udało się przygotować linku w tej przeglądarce.');
+      return;
+    }
+    const inp = h('input', { type: 'text', value: url, readonly: true, onfocus: (e) => e.target.select() });
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        this.toast('Skopiowano link do schowka.');
+      } catch (e) {
+        inp.select();
+        document.execCommand('copy');
+        this.toast('Skopiowano link.');
+      }
+    };
+    const content = h('div', {},
+      h('p', { class: 'small' }, 'Cały projekt (meble, ściany, wymiary) jest zapisany w samym linku – nic nie trafia na żaden serwer. Osoba, która go otworzy, dostanie kopię projektu w swojej przeglądarce.'),
+      inp,
+      h('p', { class: 'muted small' }, `Długość linku: ${(url.length / 1024).toFixed(1)} kB${url.length > 30000 ? ' – bardzo długi; niektóre komunikatory mogą go uciąć, wtedy użyj eksportu JSON.' : ''}`),
+      h('div', { class: 'btn-row end' },
+        navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ title: store.project.name, url }).catch(() => {}) }, 'Udostępnij…') : null,
+        h('button', { class: 'btn primary', onclick: copy }, 'Kopiuj link'),
+      ),
+    );
+    this.modal('Udostępnij projekt linkiem', content);
   }
   renameProject() {
     const n = prompt('Nazwa projektu:', store.project.name);

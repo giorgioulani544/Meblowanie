@@ -54,7 +54,7 @@ export const store = {
     this.emit('selection');
     this.emit('projects');
   },
-  async createProject(layoutId, { name, sample = false } = {}) {
+  async createProject(layoutId, { name, sample = false, preset = null } = {}) {
     const L = freshLayout(layoutId);
     const count = this.projects.filter((x) => x.layoutId === layoutId).length;
     const p = {
@@ -76,6 +76,21 @@ export const store = {
         const r = p.layout.rooms.find((x) => x.id === rid);
         if (r) r.floor = fl;
       }
+    }
+    if (preset) {
+      // gotowa aranżacja: meble, wykończenia ścian, podłogi, stolarka, kolory elementów stałych
+      p.items.push(...preset.items.map((it) => ({ ...clone(it), id: uid('i') })));
+      Object.assign(p.finishes, preset.finishes || {});
+      for (const [rid, fl] of Object.entries(preset.floors || {})) {
+        const r = p.layout.rooms.find((x) => x.id === rid);
+        if (r) r.floor = fl;
+      }
+      Object.assign(p.settings, preset.settings || {});
+      for (const it of p.items) {
+        const fm = it.fixed && preset.fixedMats && preset.fixedMats[it.type];
+        if (fm) [it.mat, it.mat2] = fm;
+      }
+      if (preset.id) p.arrangement = preset.id;
     }
     await db.putProject(p);
     this.projects = await db.allProjects();

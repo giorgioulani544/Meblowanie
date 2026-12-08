@@ -25,8 +25,8 @@ export function sampleItems(layoutId) {
         I('tv65w', 611, 512, 90),
         I('floorlamp', 370, 598, 0),
         I('plant_l', 585, 360, 0),
-        I('curtain', 327, 615, 180, { w: 145 }),
-        I('curtain', 510, 615, 180, { w: 120 }),
+        I('curtain', 327, 615, 180, { w: 145, params: { open: true } }),
+        I('curtain', 510, 615, 180, { w: 120, params: { open: true } }),
         I('pendant', 430, 290, 0),
         // --- Jadalnia ---
         I('table120', 430, 290, 0),
@@ -89,8 +89,8 @@ export function sampleItems(layoutId) {
       I('rtv180h', 293, 470, 90),
       I('tv75w', 311, 470, 90),
       I('floorlamp_arc', 30, 355, 0),
-      I('curtain', 100, 607, 180, { w: 140 }),
-      I('curtain', 227, 607, 180, { w: 110 }),
+      I('curtain', 100, 607, 180, { w: 140, params: { open: true } }),
+      I('curtain', 227, 607, 180, { w: 110, params: { open: true } }),
       // --- Przedpokój ---
       I('hallward', 370, 70, 270, { w: 135, name: 'Szafa wnękowa 135' }),
       I('shoecab', 385, 253, 180),

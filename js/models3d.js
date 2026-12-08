@@ -511,17 +511,26 @@ B.mirror = (g, it) => {
   }
 };
 B.curtain = (g, it) => {
-  const segs = Math.max(8, Math.round(it.w / 4));
-  const geo = new THREE.PlaneGeometry(it.w * S, (it.h - 4) * S, segs, 1);
-  const pos = geo.attributes.position;
-  const amp = Math.max(1, it.d / 2 - 1.5);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) / S;
-    pos.setZ(i, Math.sin((x / 12) * Math.PI) * amp * S);
-  }
-  geo.computeVertexNormals();
   const mat = stdMat('curtain:' + it.mat, { ...materialOpts(MATS[it.mat] || {}), side: THREE.DoubleSide });
-  const m = mk(g, geo, mat, 0, it.h / 2 - 2, 0);
+  const amp = Math.max(1, it.d / 2 - 1.5);
+  const panel = (w, cx, period) => {
+    const segs = Math.max(8, Math.round(w / (period / 3)));
+    const geo = new THREE.PlaneGeometry(w * S, (it.h - 4) * S, segs, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) / S;
+      pos.setZ(i, Math.sin((x / period) * Math.PI) * amp * S);
+    }
+    geo.computeVertexNormals();
+    return mk(g, geo, mat, cx, it.h / 2 - 2, 0);
+  };
+  let m;
+  if (it.params?.open) {
+    // rozsunięte: dwa zebrane pasy po bokach okna
+    const pw = Math.max(18, Math.min(45, it.w * 0.22));
+    m = panel(pw, -it.w / 2 + pw / 2, 5);
+    panel(pw, it.w / 2 - pw / 2, 5);
+  } else m = panel(it.w, 0, 12);
   if (it.params?.rail) box(g, it.w + 10, 2.5, 5, M('white'), 0, it.h - 2.5, -it.d / 2 + 2.5);
   return m;
 };

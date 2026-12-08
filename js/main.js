@@ -62,7 +62,22 @@ async function main() {
 
   ui.init();
   const has = await store.init();
-  if (!has) ui.showWelcome();
+  // projekt udostępniony linkiem (#p=…)
+  let shared = null;
+  if (/[#&]p=/.test(location.hash)) {
+    try {
+      const { projectFromHash } = await import('./gallery.js');
+      shared = await projectFromHash(location.hash);
+    } catch (e) {
+      console.error(e);
+      ui.toast('Nie udało się odczytać projektu z linku.');
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  if (shared && confirm(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`)) {
+    await store.importProject(shared);
+    ui.toast('Dodano udostępniony projekt.');
+  } else if (!has) ui.showWelcome();
   if (db.isFallback) ui.toast('Uwaga: IndexedDB niedostępne – dane zapisują się w pamięci lokalnej przeglądarki.');
 
   // skróty klawiszowe

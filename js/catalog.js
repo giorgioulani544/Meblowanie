@@ -78,7 +78,7 @@ export const TYPES = {
   plant: { label: 'Roślina', slots: [['mat', 'Donica']], layer: 'floor', round: true },
   picture: { label: 'Obraz / plakat', slots: [['mat', 'Rama']], params: [{ k: 'art', label: 'Motyw', type: 'select', options: [[0, 'Jasny 1'], [1, 'Jasny 2'], [2, 'Ciemny']] }], layer: 'wall' },
   mirror: { label: 'Lustro', slots: [['mat', 'Rama']], params: [yesNo('round', 'Okrągłe')], layer: 'wall' },
-  curtain: { label: 'Zasłona', slots: [['mat', 'Tkanina']], params: [yesNo('rail', 'Szyna sufitowa')], layer: 'wall' },
+  curtain: { label: 'Zasłona', slots: [['mat', 'Tkanina']], params: [yesNo('open', 'Rozsunięta (po bokach okna)'), yesNo('rail', 'Szyna sufitowa')], layer: 'wall' },
   wallpanel: {
     label: 'Panel ścienny',
     slots: [['mat', 'Lamele / okładzina'], ['mat2', 'Tło (filc)']],

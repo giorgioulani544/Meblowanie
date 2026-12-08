@@ -228,17 +228,24 @@ D.radiator = (ctx, it, s) => {
 };
 D.curtain = (ctx, it, s) => {
   const c = col(it.mat);
-  ctx.beginPath();
-  const n = Math.max(4, Math.round(it.w / 12));
-  for (let i = 0; i <= n * 4; i++) {
-    const x = -it.w / 2 + (it.w * i) / (n * 4);
-    const y = Math.sin((i / 4) * Math.PI * 2) * (it.d / 2 - 1);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = shade(c, -0.25);
-  ctx.lineWidth = Math.max(s * 1.5, 2.5);
-  ctx.stroke();
+  const wave = (x0, w, period) => {
+    ctx.beginPath();
+    const n = Math.max(2, Math.round(w / period));
+    for (let i = 0; i <= n * 4; i++) {
+      const x = x0 + (w * i) / (n * 4);
+      const y = Math.sin((i / 4) * Math.PI * 2) * (it.d / 2 - 1);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = shade(c, -0.25);
+    ctx.lineWidth = Math.max(s * 1.5, 2.5);
+    ctx.stroke();
+  };
+  if (it.params?.open) {
+    const pw = Math.max(18, Math.min(45, it.w * 0.22));
+    wave(-it.w / 2, pw, 6);
+    wave(it.w / 2 - pw, pw, 6);
+  } else wave(-it.w / 2, it.w, 12);
   if (it.params?.rail) line(ctx, -it.w / 2 - 5, -it.d / 2, it.w / 2 + 5, -it.d / 2, '#555', s * 0.8);
 };
 D.wallpanel = (ctx, it, s) => {
