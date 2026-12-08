@@ -531,7 +531,7 @@ export class UI {
   drawSetThumb(cv, set) {
     const items = set.items.map((s) => {
       const t = findTemplate(s.k);
-      return itemFromTemplate(t, s.x, s.y, s.rot || 0);
+      return Object.assign(itemFromTemplate(t, s.x, s.y, s.rot || 0), s.o || {});
     });
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const it of items) {
@@ -567,7 +567,7 @@ export class UI {
     if (!set && !tpl) return;
     if (wx === undefined) [wx, wy] = this.defaultInsertPoint();
     if (set) {
-      const items = set.items.map((s) => itemFromTemplate(findTemplate(s.k), wx + s.x, wy + s.y, s.rot || 0));
+      const items = set.items.map((s) => Object.assign(itemFromTemplate(findTemplate(s.k), wx + s.x, wy + s.y, s.rot || 0), s.o || {}));
       store.addItems(items);
       this.toast(`Dodano: ${set.n}`);
       if (window.innerWidth < 900) document.body.classList.remove('show-side');
@@ -1618,11 +1618,14 @@ export class UI {
       h('h3', {}, 'Jak zacząć'),
       h('ol', {},
         h('li', {}, 'Wybierz mieszkanie u góry (39 m² / 45 m²). Każde może mieć kilka projektów (wariantów).'),
+        h('li', {}, '„✦ Aranżacje”: kilkanaście gotowych układów z różnymi ścianami (jasne, ciemne, lamele, beton, cegła…). „Utwórz projekt” robi z aranżacji nowy projekt, „Tylko kolory” nakłada samą paletę na bieżący.'),
         h('li', {}, 'Zakładka „Meble”: kliknij lub przeciągnij mebel na rzut. TV, lamele, obrazy i szafki górne same przyklejają się do ściany.'),
         h('li', {}, 'Kliknij mebel, aby zmienić wymiary, kolor (czerń, biel, szarości, dąb artisan…) i opcje (np. przekątna TV, liczba drzwi szafy).'),
         h('li', {}, 'Zakładka „Ściany i podłogi”: kliknij ścianę, aby nadać farbę, beton dekoracyjny, lamele lub płytki; kliknij podłogę, by zmienić panele/płytki.'),
         h('li', {}, 'Widok 3D: obracaj myszą, „Spacer” = chodzenie po mieszkaniu (W/A/S/D lub strzałki, przeciąganie = rozglądanie). „Wieczór” włącza lampy.'),
         h('li', {}, 'Zakładka „Lista”: ceny, budżet i eksport listy zakupów do CSV.'),
+        h('li', {}, 'Narożnik: wybierz kształt L lub U i kliknij „Dosuń stolik do narożnika” – stolik stanie w zatoce narożnika z wybranym odstępem.'),
+        h('li', {}, 'Na telefonie: dolny pasek przełącza Meble / Ściany / Układ / Listę, panel mebla rozwijasz uchwytem u góry, dwa palce = przesuwanie i zoom rzutu.'),
       ),
       h('h3', {}, 'Skróty klawiszowe'),
       h('table', { class: 'tbl' },
@@ -1635,7 +1638,7 @@ export class UI {
       h('h3', {}, 'O wymiarach'),
       h('p', {}, 'Wymiary ścian zostały oszacowane ze zdjęcia rzutu z prezentacji (skala dobrana tak, by powierzchnie wynosiły ok. 39 i 45 m²; symbole mebli na rzucie są uproszczone i nie nadają się do kalibracji). Zanim kupisz meble na wymiar, sprawdź wymiary w karcie lokalu i popraw je w zakładce „Układ”. Kierunek północy pokazuje strzałka na rzucie – balkon jest od wschodu, co wpływa na światło w 3D.'),
       h('h3', {}, 'Zapisywanie'),
-      h('p', {}, 'Wszystko zapisuje się automatycznie w IndexedDB tej przeglądarki. Aby przenieść projekt na inny komputer/telefon, użyj „Eksport projektu (JSON)” i „Import”. Wersje pozwalają zapamiętać kilka wariantów aranżacji.'),
+      h('p', {}, 'Wszystko zapisuje się automatycznie w IndexedDB tej przeglądarki. Aby przenieść projekt na inny komputer/telefon, użyj „Udostępnij link do projektu” (cały projekt jest w linku) albo „Eksport projektu (JSON)” i „Import”. Wersje pozwalają zapamiętać kilka wariantów aranżacji.'),
     );
     this.modal('Pomoc', content, { wide: true });
   }

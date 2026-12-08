@@ -12,16 +12,29 @@ Działa w całości po stronie przeglądarki (bez serwera i bez instalacji), wi�
   dzień (słońce wg godziny, balkon od wschodu) i wieczór (lampy świecą), otwarte/zamknięte drzwi, zrzut PNG.
 - **Elementy stałe**: kuchenka, zlewozmywak, umywalka, WC oraz wanna **lub** prysznic (przełącznik).
   Wszystko inne dodajesz sam.
-- **Katalog** (~100 szablonów + gotowe zestawy): sofy, narożniki, fotele, stoliki, szafki RTV, **TV 55/65/75/85"**,
+- **Katalog** (~150 szablonów + gotowe zestawy): sofy, narożniki L/U, fotele, stoliki, szafki RTV, **TV 55/65/75/85"**,
   łóżka 90–200, szafy (zwykłe, przesuwne, z lustrem), komody, regały, stoły i krzesła, szafki kuchenne, lodówki,
-  wyposażenie łazienki, przedpokój, **dywany** (różne wzory), lampy, rośliny, obrazy, zasłony,
+  wyposażenie łazienki, przedpokój, balkon, **dywany** (różne wzory), lampy, kinkiety, szyny z reflektorami,
+  rośliny, obrazy, zasłony (zasunięte/rozsunięte), rolety, ażurowe ścianki z lamel, panele tapicerowane,
   **lamele i panele z betonu dekoracyjnego**, a także **własne prostokąty / okręgi / ścianki**.
-- **Kolory i materiały**: czerń, biel, szarości (mat/połysk), **dąb artisan**, dąb naturalny/czarny, tkaniny, bouclé,
-  skóra, beton, spieki, metal, szkło.
-- **Ściany i podłogi**: farby, beton dekoracyjny (płyty i gładki), cegła, spiek, **lamele na całą ścianę**,
-  płytki; podłogi: panele, deska, jodełka, mikrocement, płytki, lastryko. Szybkie style jednym kliknięciem.
+- **Kolory i materiały**: czerń, biel, szarości (mat/połysk), beże, greige, szałwia, butelkowa zieleń, granat,
+  terakota, **dąb artisan**, dąb naturalny/bielony/czarny, orzech, rattan, tkaniny, bouclé, welur, skóra
+  (czarna, koniakowa), beton, trawertyn, spieki, metal, mosiądz, szkło.
+- **Ściany i podłogi**: farby (w tym beże, mokka, szałwia, zieleń, granat, terakota), beton dekoracyjny
+  (jasny, ciemny, płyty), tynk wapienny, trawertyn, cegła (biała, rozbiórkowa), spiek, **lamele na całą ścianę**
+  (dąb, orzech, biel, czerń, szałwia), płytki (w tym zellige); podłogi: panele, deska (dąb, orzech), jodełka
+  (naturalna, bielona, wędzona), mikrocement, płytki, lastryko. 15 palet jednym kliknięciem.
   Kolor drzwi, ram okien, listew i sufitu.
+- **Gotowe aranżacje** (22: 15 dla 39 m², 7 dla 45 m²): kilka planów rozmieszczenia mebli × palety ścian –
+  jasny skandynawski, ciepła biel + dąb, grafit + lamele z LED, industrialny beton, butelkowa zieleń + orzech,
+  japandi z tynkiem wapiennym, szałwia, total white, czarne lamele, granat + mosiądz, terakota + trawertyn,
+  orzech + koniak, monochrom, ciemny grafit, loft z cegłą. Z galerii tworzysz nowy projekt albo nakładasz samą
+  paletę (ściany, podłogi, kuchnia, szafy, tapicerka) na bieżący. Każda aranżacja jest sprawdzana pod kątem kolizji.
+- **Narożniki L i U „owinięte” wokół stolika**: kolizje liczone po rzeczywistym kształcie, regulowana głębokość
+  siedziska i szerokość boków, przycisk „Dosuń stolik do narożnika”.
 - **Lista zakupów**: ceny, budżet, linki, notatki, eksport CSV.
+- **Udostępnianie linkiem**: cały projekt skompresowany w adresie (`#p=…`), bez serwera.
+- **Telefon**: dolny pasek nawigacji, cofnij/ponów, zwijany panel z szybkimi akcjami, kompaktowe paski narzędzi.
 - **Zapis w IndexedDB**: autozapis, wiele projektów (wariantów) na mieszkanie, **wersje** (historia zmian),
   cofnij/ponów, eksport/import projektu w JSON (przeniesienie na inne urządzenie).
 - **Korekta układu**: przesuwanie ścian i okien/drzwi, wpisywanie dokładnych wymiarów,
@@ -74,4 +87,5 @@ python3 -m http.server 8000
 - Tekstury (drewno, beton, marmur, płytki, tkaniny, dywany) są generowane proceduralnie na `<canvas>`.
 - Struktura: `js/layouts.js` (układy mieszkań), `js/catalog.js` (szablony), `js/materials.js`,
   `js/plan2d.js` (rzut), `js/view3d.js` + `js/models3d.js` (3D), `js/store.js` + `js/db.js` (stan, IndexedDB),
+  `js/arrangements.js` (gotowe aranżacje i palety), `js/gallery.js` (miniatury, link do projektu),
   `js/ui.js` (interfejs).

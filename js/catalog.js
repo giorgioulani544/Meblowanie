@@ -433,6 +433,59 @@ export const SETS = [
     ],
   },
   {
+    k: 'set_bed_slats',
+    cat: 'zestawy',
+    n: 'Sypialnia: łóżko 160 + lamele za zagłówkiem + kinkiety',
+    items: [
+      { k: 'slats_black', x: 0, y: -109, o: { w: 240, name: 'Lamele czarne 240' } },
+      { k: 'bed160', x: 0, y: 0 },
+      { k: 'night', x: -110, y: -86 },
+      { k: 'night', x: 110, y: -86 },
+      { k: 'walllamp_b', x: -110, y: -96.5 },
+      { k: 'walllamp_b', x: 110, y: -96.5 },
+    ],
+  },
+  {
+    k: 'set_hall',
+    cat: 'zestawy',
+    n: 'Przedpokój: ławka na buty + lustro + wieszak',
+    items: [
+      { k: 'shoebench', x: 0, y: 0 },
+      { k: 'hallmirror', x: 0, y: -19 },
+      { k: 'coatrack', x: 82, y: 0 },
+    ],
+  },
+  {
+    k: 'set_divider',
+    cat: 'zestawy',
+    n: 'Strefa wejścia: ażurowa ścianka z lamel + wieszak',
+    items: [
+      { k: 'slats_divider', x: 0, y: 0 },
+      { k: 'coatrack', x: 0, y: 45 },
+    ],
+  },
+  {
+    k: 'set_office',
+    cat: 'zestawy',
+    n: 'Kącik do pracy: biurko 120 + krzesło + półka',
+    items: [
+      { k: 'desk120', x: 0, y: 0 },
+      { k: 'officechair', x: 0, y: 45, rot: 180 },
+      { k: 'wallshelf', x: 0, y: -19, o: { w: 100 } },
+    ],
+  },
+  {
+    k: 'set_balcony',
+    cat: 'zestawy',
+    n: 'Balkon: stolik + 2 krzesła + donica',
+    items: [
+      { k: 'balc_table', x: 0, y: 0 },
+      { k: 'balc_chair', x: -45, y: 0, rot: 270 },
+      { k: 'balc_chair', x: 45, y: 0, rot: 90 },
+      { k: 'balc_planter', x: 0, y: 55 },
+    ],
+  },
+  {
     k: 'set_kitchen',
     cat: 'zestawy',
     n: 'Kuchnia: ciąg 240 (dolne + górne)',
