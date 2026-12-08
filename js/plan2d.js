@@ -3,10 +3,10 @@
 
 import { store } from './store.js';
 import { MATS, FLOORS, FINISHES } from './materials.js';
-import { TYPES, typeLayer, isRound } from './catalog.js';
+import { TYPES, typeLayer, isRound, footprintRects, footprintPolys, cornerOutline } from './catalog.js';
 import { drawSymbol } from './symbols2d.js';
 import { computeFaces, faceFinish, defaultFinish, OUTSIDE } from './faces.js';
-import { wallIsHoriz, wallStart, wallLen, layoutBounds } from './layouts.js';
+import { wallIsHoriz, wallStart, wallLen, layoutBounds, doorSwing } from './layouts.js';
 import { floorPattern2D } from './textures.js';
 import {
   clamp, rad, deg, rectCorners, toLocal, toWorld, polyArea, polyLabelPoint, pointInPoly, polysOverlap,
@@ -14,7 +14,14 @@ import {
 } from './util.js';
 
 const ACCENT = '#2f7cf6';
-const NO_COLLIDE = new Set(['rug', 'floorzone', 'pendant', 'curtain']);
+const polyBoundsOf = (poly) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of poly) {
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  return { x0, y0, x1, y1 };
+};
+const NO_COLLIDE = new Set(['rug', 'floorzone', 'pendant', 'curtain', 'blind', 'tracklight', 'walllamp']);
 const SEATS = new Set(['chair', 'stool', 'officechair', 'bench', 'pouf']);
 const TABLES = new Set(['table', 'desk', 'coffeetable', 'kbase']);
 
@@ -110,21 +117,23 @@ export class Plan2D {
     const p = store.project;
     const res = new Map();
     const items = p.items.filter((i) => !NO_COLLIDE.has(i.type));
-    const polys = new Map(items.map((i) => [i.id, rectCorners(i.x, i.y, i.w, i.d, i.rot || 0)]));
+    // obrys rzeczywisty (narożnik = kilka prostokątów, więc stolik może stać w jego „zatoce”)
+    const polys = new Map(items.map((i) => [i.id, footprintPolys(i)]));
+    const hit = (pa, pb, eps) => pa.some((a) => pb.some((b) => polysOverlap(a, b, eps) > 0));
     for (let a = 0; a < items.length; a++) {
       const A = items[a];
       for (let b = a + 1; b < items.length; b++) {
         const Bi = items[b];
         if ((SEATS.has(A.type) && TABLES.has(Bi.type)) || (SEATS.has(Bi.type) && TABLES.has(A.type))) continue;
         if (!(A.elev < Bi.elev + Bi.h - 0.5 && Bi.elev < A.elev + A.h - 0.5)) continue;
-        if (polysOverlap(polys.get(A.id), polys.get(Bi.id), 0.6) > 0) {
+        if (hit(polys.get(A.id), polys.get(Bi.id), 0.6)) {
           res.set(A.id, 'item');
           res.set(Bi.id, 'item');
         }
       }
       // ściany
       for (const w of p.layout.walls) {
-        if (polysOverlap(polys.get(A.id), rectPoly(w), 0.6) > 0) {
+        if (hit(polys.get(A.id), [rectPoly(w)], 0.6)) {
           res.set(A.id, 'wall');
           break;
         }
@@ -137,50 +146,14 @@ export class Plan2D {
       if (!sw) continue;
       for (const A of items) {
         if (res.has(A.id) || A.elev > 200) continue;
-        if (polysOverlap(polys.get(A.id), sw.poly, 1) > 0) res.set(A.id, 'door');
+        if (hit(polys.get(A.id), [sw.poly], 1)) res.set(A.id, 'door');
       }
     }
     this.collisions = res;
     return res;
   }
   doorSwing(o) {
-    const L = store.project.layout;
-    const w = L.walls.find((x) => x.id === o.wall);
-    if (!w) return null;
-    const horiz = wallIsHoriz(w);
-    const a = wallStart(w) + o.off, b = a + o.len;
-    const swing = o.swing || 1;
-    let hx, hy, cx, cy, dirx, diry;
-    if (horiz) {
-      const face = swing > 0 ? w.y + w.h : w.y;
-      hx = o.hinge === 'b' ? b : a;
-      hy = face;
-      cx = o.hinge === 'b' ? a : b;
-      cy = face;
-      dirx = 0;
-      diry = swing;
-    } else {
-      const face = swing > 0 ? w.x + w.w : w.x;
-      hy = o.hinge === 'b' ? b : a;
-      hx = face;
-      cy = o.hinge === 'b' ? a : b;
-      cx = face;
-      dirx = swing;
-      diry = 0;
-    }
-    const r = o.len;
-    const ox = hx + dirx * r, oy = hy + diry * r;
-    // wielokąt ćwiartki koła
-    const a0 = Math.atan2(cy - hy, cx - hx), a1 = Math.atan2(oy - hy, ox - hx);
-    let da = a1 - a0;
-    while (da > Math.PI) da -= Math.PI * 2;
-    while (da < -Math.PI) da += Math.PI * 2;
-    const poly = [[hx, hy]];
-    for (let i = 0; i <= 8; i++) {
-      const t = a0 + (da * i) / 8;
-      poly.push([hx + Math.cos(t) * r, hy + Math.sin(t) * r]);
-    }
-    return { hx, hy, cx, cy, ox, oy, r, a0, da, poly };
+    return doorSwing(store.project.layout, o);
   }
 
   // ---------------------------------------------------------------- rysowanie
@@ -288,7 +261,7 @@ export class Plan2D {
       for (const [id, kind] of this.collisions) {
         const it = items.find((i) => i.id === id);
         if (!it) continue;
-        const pts = rectCorners(it.x, it.y, it.w, it.d, it.rot || 0);
+        const pts = it.type === 'corner' ? cornerOutline(it).map(([lx, ly]) => toWorld(lx, ly, it.x, it.y, it.rot || 0)) : rectCorners(it.x, it.y, it.w, it.d, it.rot || 0);
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.closePath();
@@ -683,8 +656,10 @@ export class Plan2D {
     for (const o of p.items) {
       if (o.id === it.id || NO_COLLIDE.has(o.type)) continue;
       if (!(o.elev < it.elev + it.h && it.elev < o.elev + o.h)) continue;
-      const b = itemAABB(o);
-      obstacles.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+      for (const poly of footprintPolys(o)) {
+        const b = polyBoundsOf(poly);
+        obstacles.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+      }
     }
     const dirs = [
       { dx: 1, from: bb.x1, a: bb.y0, b: bb.y1, axis: 'x' },
@@ -772,6 +747,8 @@ export class Plan2D {
       if (isRound(it)) {
         const rx = it.w / 2 + tol, ry = it.d / 2 + tol;
         if ((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1) return it;
+      } else if (it.type === 'corner') {
+        if (footprintRects(it).some((r) => lx >= r.x0 - tol && lx <= r.x1 + tol && ly >= r.y0 - tol && ly <= r.y1 + tol)) return it;
       } else if (Math.abs(lx) <= it.w / 2 + tol && Math.abs(ly) <= it.d / 2 + tol) return it;
     }
     return null;
@@ -846,9 +823,11 @@ export class Plan2D {
       }
       for (const o of store.project.items) {
         if (ids.has(o.id) || typeLayer(o.type) === 'ceiling') continue;
-        const b = itemAABB(o);
-        xs.push({ v: b.x0, a: b.y0, b: b.y1 }, { v: b.x1, a: b.y0, b: b.y1 });
-        ys.push({ v: b.y0, a: b.x0, b: b.x1 }, { v: b.y1, a: b.x0, b: b.x1 });
+        for (const poly of footprintPolys(o)) {
+          const b = polyBoundsOf(poly);
+          xs.push({ v: b.x0, a: b.y0, b: b.y1 }, { v: b.x1, a: b.y0, b: b.y1 });
+          ys.push({ v: b.y0, a: b.x0, b: b.x1 }, { v: b.y1, a: b.x0, b: b.x1 });
+        }
       }
       let bestX = null, bestY = null;
       for (const c of xs) {

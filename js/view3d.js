@@ -6,10 +6,10 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { store } from './store.js';
 import { computeFaces, faceFinish, faceRects, OUTSIDE } from './faces.js';
-import { buildItem, disposeObject, M, floorMat, finishMat, SPECIAL, slatGeometries, mergeInto, setMaxAnisotropy } from './models3d.js';
+import { buildItem, disposeObject, M, floorMat, finishMat, SPECIAL, slatGeometries, mergeInto, setMaxAnisotropy, LAMP_MATS } from './models3d.js';
 import { FINISHES } from './materials.js';
-import { wallIsHoriz, wallStart, layoutBounds } from './layouts.js';
-import { pointInPoly, polyLabelPoint, polyBounds, rad, clamp, rectCorners, distToPolyEdges } from './util.js';
+import { wallIsHoriz, wallStart, layoutBounds, doorSwing } from './layouts.js';
+import { pointInPoly, polyLabelPoint, polyBounds, rad, clamp, rectCorners, distToPolyEdges, distToSeg } from './util.js';
 import { typeLayer } from './catalog.js';
 
 const S = 0.01;
@@ -224,6 +224,7 @@ export class View3D {
       wg.add(stub);
     }
     // otwory: ościeża, okna, drzwi
+    this.doorLeaves = [];
     for (const o of L.openings) {
       const w = L.walls.find((x) => x.id === o.wall);
       if (!w) continue;
@@ -371,6 +372,7 @@ export class View3D {
     const ang = (t * Math.PI) / 2;
     const dx = cdx * Math.cos(ang) + odx * Math.sin(ang);
     const dz = cdz * Math.cos(ang) + odz * Math.sin(ang);
+    if (t > 0) this.doorLeaves.push([hx, hz, hx + dx * leafW, hz + dz * leafW]);
     const pivot = new THREE.Group();
     pivot.position.set(hx * S, 0, hz * S);
     pivot.rotation.y = Math.atan2(-dz, dx);
@@ -508,6 +510,7 @@ export class View3D {
     this.scene.environmentIntensity = evening ? 0.08 : 0.5;
     this.scene.background.set(evening ? '#1d2433' : '#dfe6ec');
     for (const l of this.roomLights || []) l.intensity = evening ? 7 : 0;
+    for (const m of LAMP_MATS) m.emissiveIntensity = evening ? 0.85 : 0;
     // lampy z elementów
     for (const c of [...this.lightsGroup.children]) if (c.userData.itemLight) this.lightsGroup.remove(c);
     if (evening) {
@@ -562,6 +565,11 @@ export class View3D {
     const blockers = p.items
       .filter((i) => !i.hidden && (i.elev || 0) < 150 && i.h > 25 && !['rug', 'floorzone', 'pendant', 'curtain'].includes(i.type))
       .map((i) => rectCorners(i.x, i.y, i.w + 50, i.d + 50, i.rot || 0));
+    // obszary otwierania drzwi – nie stawiamy kamery tuż przy skrzydle
+    for (const o of L.openings) {
+      const sw = doorSwing(L, o);
+      if (sw) blockers.push(sw.poly);
+    }
     return L.rooms.map((r) => {
       const bb = polyBounds(r.poly);
       const [lx, ly] = polyLabelPoint(r.poly);
@@ -672,6 +680,8 @@ export class View3D {
       const pass = L.openings.some((o) => o.wall === w.id && o.sill < 5 && along > wallStart(w) + o.off + r * 0.6 && along < wallStart(w) + o.off + o.len - r * 0.6);
       if (!pass) return true;
     }
+    // otwarte skrzydła drzwi
+    for (const [x0, y0, x1, y1] of this.doorLeaves || []) if (distToSeg(px, py, x0, y0, x1, y1) < r * 0.7) return true;
     // poza mieszkaniem i balkonem – nie wychodzimy
     const inRoom = L.rooms.some((rm) => pointInPoly(px, py, rm.poly));
     const inBalc = (L.balconies || []).some((b) => px > b.x + 10 && px < b.x + b.w - 10 && py > b.y - 50 && py < b.y + b.h - 10);

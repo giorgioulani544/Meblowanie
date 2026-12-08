@@ -107,6 +107,9 @@ export const WOODS = {
   oak_natural: () => woodCanvas('natural', { light: '#dcc09a', dark: '#a6805a', knots: 1, rings: 70, warp: 0.6, seed: 23, fiber: 0.18 }),
   oak_black: () => woodCanvas('black', { light: '#3a3530', dark: '#151413', knots: 2, rings: 60, seed: 31 }),
   oak_grey: () => woodCanvas('grey', { light: '#cbc8c2', dark: '#8f8b84', knots: 2, rings: 66, seed: 41 }),
+  oak_white: () => woodCanvas('white', { light: '#e9e0d2', dark: '#bfae95', knots: 1, rings: 70, warp: 0.6, seed: 47, fiber: 0.16 }),
+  walnut: () => woodCanvas('walnut', { light: '#8d6749', dark: '#3a2518', knots: 2, rings: 48, warp: 1.1, seed: 53, fiber: 0.26 }),
+  oak_smoked: () => woodCanvas('smoked', { light: '#a98260', dark: '#5c3f29', knots: 3, rings: 60, warp: 0.9, seed: 59 }),
 };
 
 // Deski podłogowe – 1024 px = 2 m
@@ -175,12 +178,12 @@ function fillWrapped(ctx, x, y, w, h, S) {
 }
 
 // Jodełka (francuska / chevron) – 1024 px = 1,2 m
-function herringbone() {
-  return memo('herring', () => {
+function herringbone(key = 'herring', woodFn = WOODS.oak_natural) {
+  return memo(key, () => {
     const S = 1024;
     const c = cv(S);
     const ctx = c.getContext('2d');
-    const wood = WOODS.oak_natural();
+    const wood = woodFn();
     const r = rng(99);
     const cols = 4, cw = S / cols, rows = 12, t = S / rows;
     const tints = ['rgba(255,240,220,0.06)', 'rgba(120,80,40,0.10)', 'rgba(90,60,30,0.05)', 'rgba(255,255,255,0.05)'];
@@ -253,12 +256,12 @@ function concreteCanvas(key, { base = '#aaa8a4', size = 1024, seed = 5, pores = 
   });
 }
 // Płyty betonowe 120×60 z otworami montażowymi – 1024×512 px = 2,4 × 1,2 m
-function concretePanels() {
-  return memo('concrete_panels', () => {
+function concretePanels(key = 'concrete_panels', baseColor = '#a9a7a3') {
+  return memo(key, () => {
     const W = 1024, H = 512;
     const c = cv(W, H);
     const ctx = c.getContext('2d');
-    const base = concreteCanvas('panelbase', { base: '#a9a7a3', size: 1024, seed: 17 });
+    const base = concreteCanvas('panelbase' + key, { base: baseColor, size: 1024, seed: 17 });
     ctx.drawImage(base, 0, 0, 1024, 512, 0, 0, W, H);
     const pw = W / 2, ph = H / 2;
     const r = rng(3);
@@ -322,7 +325,7 @@ function marbleCanvas(key, { base = '#efefed', vein = '#9a9a98', seed = 3, size 
 }
 
 // Płytki: cols × rows w teksturze, fuga, lekkie różnice odcieni
-function tilesCanvas(key, { w = 512, h = 512, cols = 2, rows = 2, color = '#a9aaab', grout = '#8d8e90', groutPx = 3, offset = 0, noise = 0.05, seed = 1, gloss = false }) {
+function tilesCanvas(key, { w = 512, h = 512, cols = 2, rows = 2, color = '#a9aaab', grout = '#8d8e90', groutPx = 3, offset = 0, noise = 0.05, seed = 1, gloss = false, vary = 0.05 }) {
   return memo('tiles:' + key, () => {
     const c = cv(w, h);
     const ctx = c.getContext('2d');
@@ -340,7 +343,7 @@ function tilesCanvas(key, { w = 512, h = 512, cols = 2, rows = 2, color = '#a9aa
         ctx.rect(x + groutPx / 2, y + groutPx / 2, tw - groutPx, th - groutPx);
         ctx.clip();
         ctx.drawImage(base, (r() * 256) | 0, (r() * 256) | 0, 256, 256, x, y, tw, th);
-        ctx.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`;
+        ctx.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * vary})`;
         ctx.fillRect(x, y, tw, th);
         if (gloss) {
           const gr = ctx.createLinearGradient(x, y, x + tw, y + th);
@@ -387,14 +390,14 @@ function hexTiles() {
   });
 }
 
-function brickWhite() {
-  return memo('brick_white', () => {
+function brickWhite(key = 'brick_white', mortar = '#d9d6d0', brick = '#efece6', contrast = 0.8) {
+  return memo(key, () => {
     const S = 1024;
     const c = cv(S);
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#d9d6d0';
+    ctx.fillStyle = mortar;
     ctx.fillRect(0, 0, S, S);
-    const base = concreteCanvas('brickbase', { base: '#efece6', size: 512, seed: 21, pores: 600, contrast: 0.8 });
+    const base = concreteCanvas('brickbase' + key, { base: brick, size: 512, seed: 21, pores: 600, contrast });
     const rows = 12, cols = 4, bh = S / rows, bw = S / cols, m = 7;
     const r = rng(8);
     for (let j = 0; j < rows; j++) {
@@ -431,6 +434,93 @@ function terrazzo() {
         else ctx.lineTo(px, py);
       }
       ctx.fill();
+    }
+    return c;
+  });
+}
+
+// Tynk wapienny / stiuk – miękkie, chmurkowe przetarcia
+function limewash() {
+  return memo('limewash', () => {
+    const S = 512;
+    const c = cv(S);
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S);
+    const B = hexToRgb('#ddd2c2');
+    const f = makeFbm(71, 2, 5);
+    const g = makeFbm(72, 6, 3);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const n = (f(u, v) - 0.5) * 0.16 + (g(u, v) - 0.5) * 0.05;
+        const i = (y * S + x) * 4;
+        img.data[i] = clamp(B[0] * (1 + n), 0, 255);
+        img.data[i + 1] = clamp(B[1] * (1 + n), 0, 255);
+        img.data[i + 2] = clamp(B[2] * (1 + n * 1.1), 0, 255);
+        img.data[i + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  });
+}
+// Trawertyn – poziome pasma z drobnymi porami
+function travertine() {
+  return memo('travertine', () => {
+    const S = 512;
+    const c = cv(S);
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S);
+    const B = hexToRgb('#dccbb1');
+    const f = makeFbm(81, 2, 4);
+    const g = makeFbm(82, 4, 3);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const band = Math.sin((v * 9 + f(u, v) * 1.6) * Math.PI * 2) * 0.05;
+        const n = band + (g(u, v * 4) - 0.5) * 0.08;
+        const i = (y * S + x) * 4;
+        img.data[i] = clamp(B[0] * (1 + n), 0, 255);
+        img.data[i + 1] = clamp(B[1] * (1 + n), 0, 255);
+        img.data[i + 2] = clamp(B[2] * (1 + n * 1.2), 0, 255);
+        img.data[i + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+    const r = rng(83);
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = `rgba(120,95,65,${0.15 + r() * 0.25})`;
+      ctx.beginPath();
+      ctx.ellipse(r() * S, r() * S, 2 + r() * 7, 0.6 + r() * 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(150,130,100,0.35)';
+    ctx.fillRect(0, 0, S, 1.5);
+    ctx.fillRect(0, 0, 1.5, S);
+    return c;
+  });
+}
+// Rattan / plecionka wiedeńska
+function rattan() {
+  return memo('rattan', () => {
+    const S = 256;
+    const c = cv(S);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#6b4e2e';
+    ctx.fillRect(0, 0, S, S);
+    const cell = 32;
+    ctx.lineCap = 'round';
+    for (const [col, lw, ang] of [['#d2ad78', 7, 0], ['#d9b682', 7, Math.PI / 2], ['#c7a06a', 5, Math.PI / 4], ['#c7a06a', 5, -Math.PI / 4]]) {
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      ctx.rotate(ang);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      for (let k = -S; k <= S; k += cell) {
+        ctx.beginPath();
+        ctx.moveTo(-S, k);
+        ctx.lineTo(S, k);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     return c;
   });
@@ -621,14 +711,31 @@ export const TEX = {
   fabric: { fn: fabricDetail, size: [0.3, 0.3], detail: true },
   boucle: { fn: boucleDetail, size: [0.25, 0.25], detail: true },
   concrete: { fn: () => concreteCanvas('main', { base: '#acaaa6', seed: 5 }), size: [2, 2] },
-  concrete_panels: { fn: concretePanels, size: [2.4, 1.2] },
+  concrete_panels: { fn: () => concretePanels(), size: [2.4, 1.2] },
+  concrete_panels_dark: { fn: () => concretePanels('concrete_panels_dark', '#7c7b78'), size: [2.4, 1.2] },
+  concrete_dark: { fn: () => concreteCanvas('dark', { base: '#706f6c', seed: 13, pores: 1800 }), size: [2, 2] },
+  concrete_light: { fn: () => concreteCanvas('light', { base: '#d2cfc9', seed: 19, pores: 500, contrast: 0.6 }), size: [2, 2] },
+  limewash: { fn: limewash, size: [2, 2] },
+  travertine: { fn: travertine, size: [1.2, 1.2] },
+  rattan: { fn: rattan, size: [0.12, 0.12] },
+  oak_white: { fn: WOODS.oak_white, size: [1, 1] },
+  walnut: { fn: WOODS.walnut, size: [1, 1] },
+  brick_red: { fn: () => brickWhite('brick_red', '#cfc6b8', '#a8634a', 1.6), size: [1, 1] },
   marble: { fn: () => marbleCanvas('white', {}), size: [1.2, 1.2] },
   stone_dark: { fn: () => marbleCanvas('dark', { base: '#2c2c2d', vein: '#6d6d6e', seed: 8, dark: true }), size: [1.2, 1.2] },
-  brick_white: { fn: brickWhite, size: [1, 1] },
+  brick_white: { fn: () => brickWhite(), size: [1, 1] },
   floor_oak: { fn: () => planks('oak', WOODS.oak_natural, ['rgba(255,240,215,0.06)', 'rgba(140,100,60,0.08)', 'rgba(255,255,255,0.04)', 'rgba(100,70,40,0.04)']), size: [2, 2] },
   floor_oak_artisan: { fn: () => planks('artisan', WOODS.oak_artisan, ['rgba(255,230,200,0.06)', 'rgba(110,70,35,0.10)', 'rgba(255,255,255,0.03)', 'rgba(70,45,25,0.08)']), size: [2, 2] },
   floor_greyoak: { fn: () => planks('greyoak', WOODS.oak_grey, ['rgba(255,255,255,0.06)', 'rgba(60,60,60,0.06)', 'rgba(255,255,255,0.02)']), size: [2, 2] },
-  floor_herring: { fn: herringbone, size: [1.2, 1.2] },
+  floor_herring: { fn: () => herringbone(), size: [1.2, 1.2] },
+  floor_herring_dark: { fn: () => herringbone('herring_dark', WOODS.oak_smoked), size: [1.2, 1.2] },
+  floor_herring_white: { fn: () => herringbone('herring_white', WOODS.oak_white), size: [1.2, 1.2] },
+  floor_whiteoak: { fn: () => planks('whiteoak', WOODS.oak_white, ['rgba(255,255,255,0.06)', 'rgba(140,120,90,0.06)', 'rgba(255,250,240,0.04)']), size: [2, 2] },
+  floor_walnut: { fn: () => planks('walnut', WOODS.walnut, ['rgba(255,220,180,0.05)', 'rgba(40,20,10,0.10)', 'rgba(255,255,255,0.03)', 'rgba(60,35,20,0.06)']), size: [2, 2] },
+  floor_tiles_concrete: { fn: () => tilesCanvas('fconcrete', { w: 1024, h: 1024, cols: 2, rows: 2, color: '#a4a29e', grout: '#8f8d89', groutPx: 3, noise: 0.12, seed: 14 }), size: [2.4, 2.4] },
+  floor_tiles_beige: { fn: () => tilesCanvas('fbeige', { w: 1024, h: 512, color: '#d4c8b5', grout: '#bdb2a1', noise: 0.05, seed: 15 }), size: [2.4, 1.2] },
+  tiles_wall_beige: { fn: () => tilesCanvas('wbeige', { w: 512, h: 1024, cols: 2, rows: 2, color: '#d7cbb8', grout: '#c2b7a5', groutPx: 3, noise: 0.05, seed: 16 }), size: [1.2, 2.4] },
+  tiles_zellige_green: { fn: () => tilesCanvas('zellige', { w: 512, h: 512, cols: 6, rows: 6, color: '#4e6a5b', grout: '#cfcac0', groutPx: 3, noise: 0.25, seed: 17, gloss: true, vary: 0.18 }), size: [0.6, 0.6] },
   floor_concrete: { fn: () => concreteCanvas('floor', { base: '#bdbab5', seed: 29, pores: 600, contrast: 0.8 }), size: [2, 2] },
   floor_tiles_grey: { fn: () => tilesCanvas('fgrey', { color: '#a7a8a9', grout: '#8e8f91', noise: 0.06, seed: 3 }), size: [1.2, 1.2] },
   floor_tiles_light: { fn: () => tilesCanvas('flight', { w: 1024, h: 512, color: '#dedcd7', grout: '#c9c7c2', noise: 0.05, seed: 4 }), size: [2.4, 1.2] },
@@ -650,7 +757,7 @@ export function floorPattern2D(ctx, floorId, color) {
   const key = 'p2d:' + floorId + color;
   const c = memo(key, () => {
     const isTile = floorId.startsWith('tiles') || floorId === 'terrazzo';
-    const isHerring = floorId === 'herringbone';
+    const isHerring = floorId.startsWith('herringbone');
     const isConcrete = floorId === 'microcement';
     const S = isTile ? 60 : isHerring ? 40 : 120;
     const cc = cv(S, isTile ? S : isHerring ? 40 : 120);

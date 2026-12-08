@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { MATS, FLOORS, FINISHES } from './materials.js';
 import { TEX, rugCanvas, tvScreenCanvas, artCanvas } from './textures.js';
 import { rng, hashStr, shade } from './util.js';
-import { isRound } from './catalog.js';
+import { isRound, cornerDims } from './catalog.js';
 
 const S = 0.01; // cm -> m
 
@@ -41,6 +41,7 @@ function canvasTex(key, canvasFn, srgb = true) {
 }
 
 const matCache = new Map();
+export const LAMP_MATS = new Set(); // abażury – świecą wieczorem
 function stdMat(key, opts) {
   if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial(opts));
   return matCache.get(key);
@@ -267,41 +268,60 @@ B.armchair = (g, it) => sofaCore(g, it, 1, true);
 B.corner = (g, it) => {
   const inner = new THREE.Group();
   g.add(inner);
-  if (it.params?.side === 'R') inner.scale.x = -1;
-  const { w, d, h } = it;
+  const k = cornerDims(it);
+  if (k.mirror) inner.scale.x = -1;
+  const { w, d, h, md, cw, cw2, rd, U } = { ...k, h: it.h };
   const up = M(it.mat), leg = M(it.mat2);
-  const cw = Math.min(it.params?.cw || 95, w - 40);
-  const md = Math.min(95, d - 20);
   const legH = 12, seatTop = 45, bd = 24, aw = 16;
   const baseH = seatTop - 12 - legH;
-  rbox(inner, w, baseH, md, 3, up, 0, legH, -d / 2 + md / 2);
-  rbox(inner, cw, baseH, d - md + 2, 3, up, -w / 2 + cw / 2, legH, -d / 2 + md + (d - md) / 2 - 1);
-  rbox(inner, w - aw, h - legH - 10, 14, 3, up, -aw / 2, legH, -d / 2 + 7);
-  rbox(inner, 14, h - legH - 10, d - aw, 3, up, -w / 2 + 7, legH, -aw / 2);
-  // siedziska – część długa
-  const runW = w - aw - bd;
-  const n = Math.max(2, Math.round(runW / 70));
-  const sw = runW / n;
+  const hw = w / 2, hd = d / 2;
+  const backH = h - legH - 10;
+  // podstawy
+  rbox(inner, w, baseH, md, 3, up, 0, legH, -hd + md / 2);
+  rbox(inner, cw, baseH, d - md + 2, 3, up, -hw + cw / 2, legH, -hd + md + (d - md) / 2 - 1);
+  if (U) rbox(inner, cw2, baseH, rd - md + 2, 3, up, hw - cw2 / 2, legH, -hd + md + (rd - md) / 2 - 1);
+  // oparcia (stelaż)
+  const backW = U ? w : w - aw;
+  rbox(inner, backW, backH, 14, 3, up, -hw + backW / 2, legH, -hd + 7);
+  rbox(inner, 14, backH, d - aw, 3, up, -hw + 7, legH, -hd + (d - aw) / 2);
+  if (U) rbox(inner, 14, backH, rd - aw, 3, up, hw - 7, legH, -hd + (rd - aw) / 2);
+  // siedziska i poduszki oparcia – część główna
+  const x0 = -hw + bd, x1 = U ? hw - bd : hw - aw;
+  const n = Math.max(2, Math.round((x1 - x0) / 70));
+  const sw = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
-    const cx = -w / 2 + bd + sw * (i + 0.5);
-    rbox(inner, sw - 1, 15, md - bd - 1, 6, up, cx, seatTop - 13, -d / 2 + bd + (md - bd - 1) / 2);
-    const b = rbox(inner, sw - 3, h - seatTop - 2, 17, 7, up, cx, seatTop - 3, -d / 2 + 20);
+    const cx = x0 + sw * (i + 0.5);
+    rbox(inner, sw - 1, 15, md - bd - 1, 6, up, cx, seatTop - 13, -hd + bd + (md - bd - 1) / 2);
+    const b = rbox(inner, sw - 3, h - seatTop - 2, 17, 7, up, cx, seatTop - 3, -hd + 20);
     b.rotation.x = -0.13;
   }
-  // część boczna
+  // bok lewy
   const sideL = d - md - aw;
-  rbox(inner, cw - bd - 1, 15, sideL - 1, 6, up, -w / 2 + bd + (cw - bd) / 2, seatTop - 13, -d / 2 + md + sideL / 2);
-  const nb = Math.max(1, Math.round((d - aw - bd) / 70));
-  const sl = (d - aw - bd) / nb;
-  for (let i = 0; i < nb; i++) {
-    const cz = -d / 2 + bd + sl * (i + 0.5);
-    const b = rbox(inner, 17, h - seatTop - 2, sl - 3, 7, up, -w / 2 + 20, seatTop - 3, cz);
-    b.rotation.z = 0.13;
+  rbox(inner, cw - bd - 1, 15, sideL - 1, 6, up, -hw + bd + (cw - bd) / 2, seatTop - 13, -hd + md + sideL / 2);
+  const sideBack = (len, xc, sign) => {
+    const nb = Math.max(1, Math.round(len / 70));
+    const sl = len / nb;
+    for (let i = 0; i < nb; i++) {
+      const cz = -hd + bd + sl * (i + 0.5);
+      const b = rbox(inner, 17, h - seatTop - 2, sl - 3, 7, up, xc, seatTop - 3, cz);
+      b.rotation.z = 0.13 * sign;
+    }
+  };
+  sideBack(d - aw - bd, -hw + 20, 1);
+  // bok prawy (U)
+  if (U) {
+    const sideR = rd - md - aw;
+    rbox(inner, cw2 - bd - 1, 15, sideR - 1, 6, up, hw - bd - (cw2 - bd) / 2, seatTop - 13, -hd + md + sideR / 2);
+    sideBack(rd - aw - bd, hw - 20, -1);
   }
   // podłokietniki
-  rbox(inner, aw, 63 - legH, md, 5, up, w / 2 - aw / 2, legH, -d / 2 + md / 2);
-  rbox(inner, cw, 63 - legH, aw, 5, up, -w / 2 + cw / 2, legH, d / 2 - aw / 2);
-  for (const [x, z] of [[-w / 2 + 7, -d / 2 + 7], [w / 2 - 7, -d / 2 + 7], [w / 2 - 7, -d / 2 + md - 7], [-w / 2 + 7, d / 2 - 7], [-w / 2 + cw - 7, d / 2 - 7]]) cyl(inner, 1.6, 1.3, legH, leg, x, 0, z, 12);
+  if (!U) rbox(inner, aw, 63 - legH, md, 5, up, hw - aw / 2, legH, -hd + md / 2);
+  rbox(inner, cw, 63 - legH, aw, 5, up, -hw + cw / 2, legH, hd - aw / 2);
+  if (U) rbox(inner, cw2, 63 - legH, aw, 5, up, hw - cw2 / 2, legH, -hd + rd - aw / 2);
+  const feet = [[-hw + 7, -hd + 7], [hw - 7, -hd + 7], [-hw + 7, hd - 7], [-hw + cw - 7, hd - 7]];
+  if (U) feet.push([hw - 7, -hd + rd - 7], [hw - cw2 + 7, -hd + rd - 7]);
+  else feet.push([hw - 7, -hd + md - 7]);
+  for (const [x, z] of feet) cyl(inner, 1.6, 1.3, legH, leg, x, 0, z, 12);
 };
 
 B.pouf = (g, it) => {
@@ -431,6 +451,7 @@ B.floorlamp = (g, it) => {
   cyl(g, 1, 1, it.h - 28, fr, 0, 2.5, 0, 10);
   const shadeMat = stdMat('lampshade:' + it.mat, { ...materialOpts(MATS[it.mat] || {}), side: THREE.DoubleSide, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0 });
   shadeMat.userData.lamp = true;
+  LAMP_MATS.add(shadeMat);
   cyl(g, it.w / 2 - 6, it.w / 2, 28, shadeMat, 0, it.h - 30, 0, 32, true);
   sphere(g, 4, SPECIAL.bulb, 0, it.h - 18, 0);
   g.userData.light = { x: 0, y: it.h - 18, z: 0, power: 260 };
@@ -506,7 +527,22 @@ B.curtain = (g, it) => {
 };
 B.wallpanel = (g, it) => {
   const p = it.params || {};
-  if (p.style === 'slats') {
+  if (p.style === 'slats' && p.back === false) {
+    // ścianka ażurowa – same lamele, widoczne z obu stron
+    const geos = slatGeometries(it.w, it.h, it.d, p.slatW || 4, p.gap || 4, [], -it.w / 2);
+    mergeInto(g, geos, M(it.mat));
+    box(g, it.w, 1.5, it.d, M(it.mat), 0, 0, 0);
+    box(g, it.w, 1.5, it.d, M(it.mat), 0, it.h - 1.5, 0);
+  } else if (p.style === 'uph') {
+    box(g, it.w, it.h, 1, M(it.mat2), 0, 0, -it.d / 2 + 0.5);
+    const n = Math.max(1, Math.round(it.w / (p.slatW || 25)));
+    const pw = it.w / n;
+    for (let i = 0; i < n; i++) rbox(g, pw - 0.6, it.h, it.d - 1, 2.5, M(it.mat), -it.w / 2 + pw * (i + 0.5), 0, 0.5);
+    if (p.led) {
+      box(g, it.w - 4, 0.6, 0.6, SPECIAL.led, 0, it.h + 0.5, -it.d / 2 + 1);
+      g.userData.light = { x: 0, y: it.h, z: 10, power: 70 };
+    }
+  } else if (p.style === 'slats') {
     box(g, it.w, it.h, 1, M(it.mat2), 0, 0, -it.d / 2 + 0.5);
     const geos = slatGeometries(it.w, it.h, it.d - 1, p.slatW || 3, p.gap || 1.5, [], -it.w / 2);
     const m = mergeInto(g, geos, M(it.mat));
@@ -517,6 +553,49 @@ B.wallpanel = (g, it) => {
       g.userData.light = { x: 0, y: 20, z: 15, power: 90 };
     }
   } else box(g, it.w, it.h, it.d, M(it.mat));
+};
+
+B.walllamp = (g, it) => {
+  const fr = M(it.mat2);
+  box(g, Math.min(10, it.w), 14, 1.5, fr, 0, it.h / 2 - 7, -it.d / 2 + 0.75);
+  box(g, 1.5, 1.5, it.d * 0.6, fr, 0, it.h / 2, -it.d / 2 + it.d * 0.3);
+  const shadeMat = stdMat('wlshade:' + it.mat, { ...materialOpts(MATS[it.mat] || {}), side: THREE.DoubleSide, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0 });
+  LAMP_MATS.add(shadeMat);
+  cyl(g, it.w / 2 - 3, it.w / 2, Math.min(16, it.h * 0.6), shadeMat, 0, it.h * 0.35, it.d / 2 - it.w / 2, 24, true);
+  sphere(g, 2.5, SPECIAL.bulb, 0, it.h * 0.45, it.d / 2 - it.w / 2, 10);
+  g.userData.light = { x: 0, y: it.h * 0.45, z: it.d / 2 - it.w / 2 + 4, power: 140 };
+};
+B.tracklight = (g, it) => {
+  const c = M(it.mat);
+  box(g, it.w, 3, 3.5, c, 0, it.h - 3, 0);
+  const n = Math.max(1, Math.round(it.params?.spots || 4));
+  for (let i = 0; i < n; i++) {
+    const x = -it.w / 2 + (it.w / n) * (i + 0.5);
+    box(g, 1.5, 5, 1.5, c, x, it.h - 8, 0);
+    const sp = cyl(g, 3.2, 3.6, 11, c, x, it.h - 18, 0, 16);
+    sp.rotation.x = (i % 2 ? 1 : -1) * 0.35;
+    sphere(g, 2.2, SPECIAL.bulb, x, it.h - 18.5, 0, 8);
+  }
+  g.userData.light = { x: 0, y: it.h - 20, z: 0, power: 120 * n };
+};
+B.blind = (g, it) => {
+  const up = it.params?.up;
+  box(g, it.w, 6, it.d, M('white'), 0, it.h - 6, 0);
+  const fh = up ? 12 : it.h - 6;
+  box(g, it.w - 2, fh, 0.6, M(it.mat), 0, it.h - 6 - fh, 0.5);
+  box(g, it.w - 2, 1.5, 1.5, M('white'), 0, it.h - 6 - fh, 0.5);
+};
+B.coatrack = (g, it) => {
+  const c = M(it.mat);
+  const r = Math.min(it.w, it.d) / 2;
+  cyl(g, r * 0.7, r * 0.75, 2, c, 0, 0, 0, 24);
+  cyl(g, 1.4, 1.4, it.h - 2, c, 0, 2, 0, 10);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const hook = box(g, 1, 1, r * 0.7, c, Math.cos(a) * r * 0.3, it.h - 22 + (i % 2) * 10, Math.sin(a) * r * 0.3);
+    hook.rotation.y = -a + Math.PI / 2;
+    hook.rotation.x = -0.4;
+  }
 };
 
 B.bed = (g, it) => {

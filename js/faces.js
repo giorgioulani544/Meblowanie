@@ -63,7 +63,8 @@ export function computeFaces(L) {
       }
     }
   }
-  for (const f of faces) {
+  const deduped = dedupeFaces(faces);
+  for (const f of deduped) {
     const w = f.wall;
     const horiz = wallIsHoriz(w);
     const longSide = horiz ? f.side === 'N' || f.side === 'S' : f.side === 'E' || f.side === 'W';
@@ -75,7 +76,32 @@ export function computeFaces(L) {
       f.holes.push({ u0: Math.max(a, f.u0), u1: Math.min(b, f.u1), v0: o.sill, v1: o.sill + o.ht, op: o });
     }
   }
-  return faces;
+  return deduped;
+}
+
+// Usuwa zdublowane lica leżące w tej samej płaszczyźnie (np. koniec ściany działowej, który pokrywa się
+// z licem innej ściany, albo narożniki ścian zachodzących na siebie). Bez tego dwie powierzchnie
+// z różnym wykończeniem (np. beton i farba) migotały w 3D (z-fighting).
+// Pierwszeństwo mają długie boki ścian, potem dłuższe lica – ich klucze się nie zmieniają.
+function dedupeFaces(faces) {
+  const longSide = (f) => (wallIsHoriz(f.wall) ? f.along === 'x' : f.along === 'y');
+  const order = faces.map((f, i) => [f, i]).sort(([a, ia], [b, ib]) => longSide(b) - longSide(a) || b.u1 - b.u0 - (a.u1 - a.u0) || ia - ib);
+  const claimed = new Map();
+  const out = [];
+  for (const [f, i] of order) {
+    const k = `${f.along}|${Math.round(f.coord * 10)}|${f.nx}|${f.ny}`;
+    const iv = claimed.get(k) || [];
+    let pieces = [[f.u0, f.u1]];
+    for (const [a, b] of iv) {
+      pieces = pieces.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter(([x, y]) => y - x > 0.5)));
+    }
+    for (const [p, q] of pieces) {
+      iv.push([p, q]);
+      out.push([{ ...f, u0: p, u1: q, holes: [] }, i]);
+    }
+    claimed.set(k, iv);
+  }
+  return out.sort((a, b) => a[1] - b[1] || a[0].u0 - b[0].u0).map(([f]) => f);
 }
 
 export function defaultFinish(L, roomId) {

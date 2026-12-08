@@ -197,3 +197,42 @@ export function layoutBounds(L) {
   }
   return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
 }
+
+// Obszar otwierania skrzydła drzwi (ćwiartka koła) – wspólne dla rzutu 2D, kolizji i widoku 3D
+export function doorSwing(L, o) {
+  const w = L.walls.find((x) => x.id === o.wall);
+  if (!w || o.type === 'window') return null;
+  const horiz = isHoriz(w);
+  const a = (horiz ? w.x : w.y) + o.off, b = a + o.len;
+  const swing = o.swing || 1;
+  let hx, hy, cx, cy, dirx, diry;
+  if (horiz) {
+    const face = swing > 0 ? w.y + w.h : w.y;
+    hx = o.hinge === 'b' ? b : a;
+    hy = face;
+    cx = o.hinge === 'b' ? a : b;
+    cy = face;
+    dirx = 0;
+    diry = swing;
+  } else {
+    const face = swing > 0 ? w.x + w.w : w.x;
+    hy = o.hinge === 'b' ? b : a;
+    hx = face;
+    cy = o.hinge === 'b' ? a : b;
+    cx = face;
+    dirx = swing;
+    diry = 0;
+  }
+  const r = o.len;
+  const ox = hx + dirx * r, oy = hy + diry * r;
+  const a0 = Math.atan2(cy - hy, cx - hx), a1 = Math.atan2(oy - hy, ox - hx);
+  let da = a1 - a0;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  const poly = [[hx, hy]];
+  for (let i = 0; i <= 8; i++) {
+    const t = a0 + (da * i) / 8;
+    poly.push([hx + Math.cos(t) * r, hy + Math.sin(t) * r]);
+  }
+  return { hx, hy, cx, cy, ox, oy, r, a0, da, poly };
+}

@@ -1,7 +1,7 @@
 // Interfejs: pasek górny, katalog, wykończenia, edycja układu, lista zakupów, panel właściwości, okna.
 
 import { store } from './store.js';
-import { CATEGORIES, TYPES, CATALOG, SETS, findTemplate, itemFromTemplate, typeLayer } from './catalog.js';
+import { CATEGORIES, TYPES, CATALOG, SETS, findTemplate, itemFromTemplate, typeLayer, cornerDims } from './catalog.js';
 import { MATS, MAT_GROUPS, FLOORS, FINISHES, FINISH_GROUPS, RUG_PATTERNS } from './materials.js';
 import { LAYOUTS, LAYOUT_IDS, wallIsHoriz, wallStart, wallLen, wallThick } from './layouts.js';
 import { computeFaces, faceFinish, faceLabel, defaultFinish, OUTSIDE } from './faces.js';
@@ -12,7 +12,7 @@ import {
   h, clamp, clone, uid, fmtArea, fmtMoney, polyArea, polyBounds, pointInPoly, polyLabelPoint, rad, download, esc, rectCorners, toWorld,
 } from './util.js';
 
-const WALL_TYPES = new Set(['tv', 'wallpanel', 'picture', 'mirror', 'curtain', 'kwall', 'hood', 'radiator', 'wallshelf']);
+const WALL_TYPES = new Set(['tv', 'wallpanel', 'picture', 'mirror', 'curtain', 'kwall', 'hood', 'radiator', 'wallshelf', 'walllamp', 'blind']);
 const $ = (s, el = document) => el.querySelector(s);
 
 export class UI {
@@ -982,10 +982,18 @@ export class UI {
     }
 
     // parametry typu
-    const params = T.params || [];
+    const params = (T.params || []).filter((pr) => !pr.when || pr.when(it.params || {}));
     if (params.length) {
       panel.append(h('h4', {}, 'Opcje'));
       for (const pr of params) panel.append(this.paramField(it, pr));
+    }
+    if (it.type === 'corner' && movable) {
+      const gapInp = numInput(this.cornerGap ?? 25, (v) => (this.cornerGap = clamp(v, 0, 150)), { step: 5, title: 'Odstęp stolika od siedzisk [cm]' });
+      panel.append(
+        h('div', { class: 'note small' }, 'Narożnik „owija się” wokół stolika – stolik może stać w zatoce narożnika bez kolizji. Kształt U obejmuje stolik z trzech stron.'),
+        h('div', { class: 'row' }, h('span', {}, 'Odstęp stolika od siedzisk [cm]'), gapInp),
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn sm primary', onclick: () => this.placeTableInCorner(it, this.cornerGap ?? 25) }, '⊡ Dosuń stolik do narożnika')),
+      );
     }
 
     // materiały
@@ -1018,10 +1026,17 @@ export class UI {
   }
   paramField(it, pr) {
     const cur = it.params?.[pr.k];
-    const setP = (v) => store.change(() => {
-      it.params = { ...(it.params || {}), [pr.k]: v };
-      this.paramSideEffects(it, pr.k, v);
-    });
+    const setP = (v) => {
+      store.change(() => {
+        it.params = { ...(it.params || {}), [pr.k]: v };
+        this.paramSideEffects(it, pr.k, v);
+      });
+      if (pr.type === 'select' || pr.type === 'bool') this.renderProps(true);
+    };
+    if (it.type === 'corner' && pr.type === 'number' && cur === undefined) {
+      const dims = cornerDims(it);
+      return h('label', { class: 'row' }, h('span', {}, pr.label), numInput(dims[pr.k] ?? '', (v) => setP(v), { step: 1 }));
+    }
     if (pr.type === 'bool') {
       return h('label', { class: 'row chk' }, h('span', {}, pr.label), h('input', { type: 'checkbox', checked: !!cur, onchange: (e) => setP(e.target.checked) }));
     }
@@ -1054,6 +1069,32 @@ export class UI {
     if (it.type === 'bed' && k === 'mw') {
       it.w = v + 12;
       it.name = `Łóżko ${v}×200`;
+    }
+  }
+  // Stolik w „zatoce” narożnika: najbliższy stolik kawowy (albo nowy) ustawiany przy siedziskach
+  placeTableInCorner(c, gap = 25) {
+    const p = store.project;
+    const k = cornerDims(c);
+    const hw = c.w / 2, hd = c.d / 2;
+    const bx0 = -hw + k.cw, bx1 = k.U ? hw - k.cw2 : hw, by0 = -hd + k.md;
+    const sign = k.mirror ? -1 : 1;
+    const [bcx, bcy] = toWorld(sign * (bx0 + bx1) / 2, by0 + 40, c.x, c.y, c.rot || 0);
+    let t = p.items
+      .filter((i) => i.type === 'coffeetable' && store.canMove(i))
+      .sort((a, b) => Math.hypot(a.x - bcx, a.y - bcy) - Math.hypot(b.x - bcx, b.y - bcy))[0];
+    const isNew = !t || Math.hypot(t.x - bcx, t.y - bcy) > 450;
+    if (isNew) t = itemFromTemplate(findTemplate(k.U ? 'coffee_round' : 'coffee_oak'), 0, 0, 0);
+    const tw = t.w, td = t.d;
+    const lx = k.U ? (bx0 + bx1) / 2 : Math.min(bx0 + gap + tw / 2, bx1 - tw / 2);
+    const ly = by0 + gap + td / 2;
+    const [wx, wy] = toWorld(sign * lx, ly, c.x, c.y, c.rot || 0);
+    const pos = { x: Math.round(wx * 10) / 10, y: Math.round(wy * 10) / 10, rot: c.rot || 0 };
+    if (isNew) {
+      store.addItems([{ ...t, ...pos }], false);
+      this.toast('Dodano stolik w narożniku – możesz go dowolnie zmienić.');
+    } else {
+      store.change(() => Object.assign(t, pos));
+      this.toast('Stolik dosunięty do narożnika.');
     }
   }
   matPalette(cur, onPick) {
@@ -1392,6 +1433,7 @@ export class UI {
     this.modal('Pomoc', content, { wide: true });
   }
   toast(msg) {
+    document.querySelectorAll('.toast').forEach((e) => e.remove());
     const t = h('div', { class: 'toast' }, msg);
     document.body.append(t);
     requestAnimationFrame(() => t.classList.add('show'));

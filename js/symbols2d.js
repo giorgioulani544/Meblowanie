@@ -4,7 +4,7 @@
 
 import { MATS, FLOORS } from './materials.js';
 import { shade, luminance } from './util.js';
-import { isRound } from './catalog.js';
+import { isRound, cornerDims, cornerOutline } from './catalog.js';
 
 function col(id, fallback = '#9a9a9a') {
   const m = MATS[id];
@@ -85,33 +85,35 @@ D.sofa = (ctx, it, s) => {
 D.armchair = (ctx, it, s) => D.sofa(ctx, { ...it, params: { seats: 1, arms: true } }, s);
 
 D.corner = (ctx, it, s) => {
-  const { w, d } = it;
   const c = col(it.mat), e = edge(c);
-  const cw = Math.min(it.params?.cw || 95, w - 40);
-  const md = Math.min(95, d - 20);
+  const k = cornerDims(it);
+  const { w, d, md, cw, cw2, rd, U } = k;
+  const hw = w / 2, hd = d / 2;
+  const bd = 22, aw = 16;
   ctx.save();
-  if (it.params?.side === 'R') ctx.scale(-1, 1);
-  // obrys L
+  if (k.mirror) ctx.scale(-1, 1);
+  // obrys
+  const out = cornerOutline({ ...it, params: { ...(it.params || {}), side: 'L' } });
   ctx.beginPath();
-  ctx.moveTo(-w / 2, -d / 2);
-  ctx.lineTo(w / 2, -d / 2);
-  ctx.lineTo(w / 2, -d / 2 + md);
-  ctx.lineTo(-w / 2 + cw, -d / 2 + md);
-  ctx.lineTo(-w / 2 + cw, d / 2);
-  ctx.lineTo(-w / 2, d / 2);
+  out.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   fillStroke(ctx, shade(c, -0.08), e, s);
-  const bd = 22, aw = 16;
   // oparcia
-  box(ctx, -w / 2, -d / 2, w - aw, bd, shade(c, -0.15), e, s * 0.8, 4);
-  box(ctx, -w / 2, -d / 2, bd, d - aw, shade(c, -0.15), e, s * 0.8, 4);
-  // siedziska
-  const segW = (w - aw - bd) / Math.max(2, Math.round((w - aw - bd) / 70));
-  for (let x = -w / 2 + bd; x < w / 2 - aw - 5; x += segW) box(ctx, x + 1, -d / 2 + bd + 1, Math.min(segW, w / 2 - aw - x) - 2, md - bd - 3, c, e, s * 0.8, 5);
-  box(ctx, -w / 2 + bd + 1, -d / 2 + md + 1, cw - bd - 2, d - md - aw - 2, c, e, s * 0.8, 5);
+  box(ctx, -hw, -hd, U ? w : w - aw, bd, shade(c, -0.15), e, s * 0.8, 4);
+  box(ctx, -hw, -hd, bd, d - aw, shade(c, -0.15), e, s * 0.8, 4);
+  if (U) box(ctx, hw - bd, -hd, bd, rd - aw, shade(c, -0.15), e, s * 0.8, 4);
+  // siedziska – część główna
+  const x0 = -hw + bd, x1 = U ? hw - bd : hw - aw;
+  const n = Math.max(2, Math.round((x1 - x0) / 70));
+  const segW = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) box(ctx, x0 + i * segW + 1, -hd + bd + 1, segW - 2, md - bd - 3, c, e, s * 0.8, 5);
+  // boki
+  box(ctx, -hw + bd + 1, -hd + md + 1, cw - bd - 2, d - md - aw - 2, c, e, s * 0.8, 5);
+  if (U) box(ctx, hw - cw2 + 1, -hd + md + 1, cw2 - bd - 2, rd - md - aw - 2, c, e, s * 0.8, 5);
   // podłokietniki
-  box(ctx, w / 2 - aw, -d / 2, aw, md, shade(c, -0.12), e, s * 0.8, 4);
-  box(ctx, -w / 2, d / 2 - aw, cw, aw, shade(c, -0.12), e, s * 0.8, 4);
+  if (!U) box(ctx, hw - aw, -hd, aw, md, shade(c, -0.12), e, s * 0.8, 4);
+  box(ctx, -hw, hd - aw, cw, aw, shade(c, -0.12), e, s * 0.8, 4);
+  if (U) box(ctx, hw - cw2, -hd + rd - aw, cw2, aw, shade(c, -0.12), e, s * 0.8, 4);
   ctx.restore();
 };
 
@@ -241,11 +243,59 @@ D.curtain = (ctx, it, s) => {
 };
 D.wallpanel = (ctx, it, s) => {
   const c = col(it.mat);
+  const p = it.params || {};
+  if (p.style === 'slats' && p.back === false) {
+    ctx.beginPath();
+    ctx.rect(-it.w / 2, -it.d / 2, it.w, it.d);
+    ctx.strokeStyle = edge(c);
+    ctx.lineWidth = s * 0.6;
+    ctx.setLineDash([3 * s, 2 * s]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const sw = p.slatW || 4, g = p.gap || 4;
+    for (let x = -it.w / 2; x < it.w / 2 - sw / 2; x += sw + g) box(ctx, x, -it.d / 2, Math.min(sw, it.w / 2 - x), it.d, c, edge(c), s * 0.3);
+    return;
+  }
+  if (p.style === 'uph') {
+    const n = Math.max(1, Math.round(it.w / (p.slatW || 25)));
+    const pw = it.w / n;
+    for (let i = 0; i < n; i++) box(ctx, -it.w / 2 + i * pw, -it.d / 2, pw, it.d, c, edge(c), s * 0.5, 1.5);
+    return;
+  }
   box(ctx, -it.w / 2, -it.d / 2, it.w, it.d, col(it.mat2), edge(c), s * 0.6);
   if (it.params?.style === 'slats') {
     const sw = it.params.slatW || 3, g = it.params.gap || 1.5;
     for (let x = -it.w / 2; x < it.w / 2 - sw / 2; x += sw + g) box(ctx, x, -it.d / 2, Math.min(sw, it.w / 2 - x), it.d, c, edge(c), s * 0.2);
   } else box(ctx, -it.w / 2, -it.d / 2, it.w, it.d, c, edge(c), s * 0.6);
+};
+
+D.walllamp = (ctx, it, s) => {
+  const c = col(it.mat2);
+  box(ctx, -4, -it.d / 2, 8, 2, c, edge(c), s * 0.6);
+  line(ctx, 0, -it.d / 2, 0, it.d / 2 - it.w / 2, c, s);
+  ellipse(ctx, 0, it.d / 2 - it.w / 2, it.w / 2, it.w / 2, col(it.mat), edge(c), s * 0.8);
+  ellipse(ctx, 0, it.d / 2 - it.w / 2, 2.5, 2.5, '#ffd98a', '#d9a440', s * 0.4);
+};
+D.tracklight = (ctx, it, s) => {
+  const c = col(it.mat);
+  line(ctx, -it.w / 2, 0, it.w / 2, 0, c, Math.max(s * 2, 2.5), [6 * s, 3 * s]);
+  const n = Math.max(1, Math.round(it.params?.spots || 4));
+  for (let i = 0; i < n; i++) ellipse(ctx, -it.w / 2 + (it.w / n) * (i + 0.5), 0, 3.5, 3.5, '#ffd98a', c, s * 0.8);
+};
+D.blind = (ctx, it, s) => {
+  const c = col(it.mat);
+  box(ctx, -it.w / 2, -it.d / 2, it.w, it.d, c, edge(c), s * 0.6);
+  for (let x = -it.w / 2 + 6; x < it.w / 2; x += 6) line(ctx, x, -it.d / 2, x, it.d / 2, edge(c), s * 0.3);
+};
+D.coatrack = (ctx, it, s) => {
+  const c = col(it.mat);
+  const r = Math.min(it.w, it.d) / 2;
+  ellipse(ctx, 0, 0, r * 0.75, r * 0.75, 'rgba(0,0,0,0.04)', c, s * 0.6);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    line(ctx, 0, 0, Math.cos(a) * r, Math.sin(a) * r, c, s);
+  }
+  ellipse(ctx, 0, 0, 2.5, 2.5, c, c, s);
 };
 
 D.bed = (ctx, it, s) => {
