@@ -2,9 +2,9 @@
 // Jednostki: cm. Początek układu (0,0) = wewnętrzny narożnik lewy-górny mieszkania.
 // Oś X w prawo (wschód), oś Y w dół (południe – strona balkonu).
 //
-// Skala została wyznaczona z rzutu: 1 px zdjęcia ≈ 1,26–1,27 cm, tak aby suma powierzchni
-// pomieszczeń dawała odpowiednio ~39 m² i ~45 m². Symbole mebli na rzucie są rysowane mniejsze
-// niż w rzeczywistości, dlatego kalibracja jest oparta o metraż. Wymiary są szacunkowe –
+// Mieszkania 39 i 45 m²: 1 px zdjęcia ≈ 1,26–1,27 cm, tak aby suma powierzchni pomieszczeń dawała
+// odpowiednio ~39 m² i ~45 m² (symbole mebli na tamtym rzucie są rysowane mniejsze niż w rzeczywistości).
+// Mieszkanie „Wylosowane”: skala z łóżka na rzucie (patrz makeWyl). Wymiary są szacunkowe –
 // w zakładce „Układ” można je skorygować według karty lokalu.
 
 import { clone } from './util.js';
@@ -91,6 +91,8 @@ function makeM39() {
     id: 'm39',
     name: '39 m²',
     title: 'Mieszkanie ok. 39 m² – 2 pokoje',
+    sub: '2 pokoje, aneks kuchenny we wnęce',
+    calib: 'Odczytałem je ze zdjęcia rzutu i skalibrowałem tak, by metraż wynosił ok. 39 m². ',
     height: 265,
     walls,
     openings,
@@ -148,6 +150,8 @@ function makeM45() {
     id: 'm45',
     name: '45 m²',
     title: 'Mieszkanie ok. 45 m² – 2 pokoje z przedpokojem',
+    sub: '2 pokoje z przedpokojem',
+    calib: 'Odczytałem je ze zdjęcia rzutu i skalibrowałem tak, by metraż wynosił ok. 45 m². ',
     height: 265,
     walls,
     openings,
@@ -160,8 +164,90 @@ function makeM45() {
   };
 }
 
-export const LAYOUTS = { m39: makeM39(), m45: makeM45() };
-export const LAYOUT_IDS = ['m39', 'm45'];
+// ---------------------------------------------------------------------------
+// „Wylosowane” – mieszkanie ze zdjęcia rzutu (typ jak lokal nr 2 z planu budynku, w odbiciu
+// lustrzanym): salon z aneksem kuchennym i balkonem, sypialnia, łazienka, przedpokój.
+// Skala wyznaczona „metodą na łóżko”: łóżko narysowane na rzucie ma 259 px szerokości = 160 cm,
+// więc 1 px zdjęcia ≈ 0,62 cm. Długość tego łóżka (od nóg do ściany) wychodzi wtedy ok. 197 cm,
+// czyli rysunek łóżka jest w skali – inaczej niż na rzutach 39 i 45 m².
+// Wnętrze: 666 × 661 cm, pomieszczenia razem ok. 42 m².
+// Na rzucie balkon jest u góry (−Y). Strzałka północy z planu budynku wskazuje w prawo,
+// więc balkon i okna wypadają od zachodu.
+// ---------------------------------------------------------------------------
+function makeWyl() {
+  const walls = [
+    // ściany zewnętrzne / konstrukcyjne
+    wall('north', -25, -50, 716, 50, 'ext'), // elewacja: balkon i okna
+    wall('west', -25, 0, 25, 661, 'bear'), // ściana z sąsiednim mieszkaniem (strona salonu i kuchni)
+    wall('east', 666, 0, 25, 661, 'bear'), // ściana z sąsiednim mieszkaniem (strona sypialni i łazienki)
+    wall('south', -25, 661, 716, 25, 'bear'), // ściana od korytarza (drzwi wejściowe)
+    // ścianki działowe
+    wall('bedW', 392, 0, 12, 412, 'part'), // salon | sypialnia
+    wall('bathN', 392, 412, 274, 15, 'part'), // sypialnia | łazienka i przedpokój
+    wall('bathW', 432, 427, 15, 234, 'part'), // przedpokój | łazienka
+    wall('kitN', 167, 412, 140, 15, 'part'), // ścianka między salonem a aneksem (lodówka, szafa)
+    wall('kitE', 228, 427, 13, 234, 'part'), // aneks kuchenny | przedpokój
+  ];
+  const openings = [
+    op(walls, 'north', 'balcony', 78, 90, { hinge: 'a', swing: 1 }),
+    op(walls, 'north', 'window', 174, 94),
+    op(walls, 'north', 'window', 442, 128),
+    op(walls, 'south', 'entry', 328, 90, { hinge: 'b', swing: -1 }),
+    op(walls, 'bedW', 'door', 244, 80, { hinge: 'a', swing: 1 }),
+    op(walls, 'bathW', 'door', 504, 80, { hinge: 'b', swing: -1 }),
+  ];
+  const rooms = [
+    {
+      id: 'living',
+      name: 'Salon z aneksem',
+      kind: 'living',
+      floor: 'oak_planks',
+      poly: [[0, 0], [392, 0], [392, 412], [307, 412], [167, 412], [167, 427], [228, 427], [228, 661], [0, 661]],
+    },
+    { id: 'bed', name: 'Sypialnia', kind: 'bed', floor: 'oak_planks', poly: [[404, 0], [666, 0], [666, 412], [404, 412]] },
+    {
+      id: 'hall',
+      name: 'Przedpokój',
+      kind: 'hall',
+      floor: 'oak_planks',
+      poly: [[241, 427], [307, 427], [307, 412], [392, 412], [392, 427], [432, 427], [432, 661], [241, 661]],
+    },
+    { id: 'bath', name: 'Łazienka', kind: 'bath', floor: 'tiles_grey', poly: [[447, 427], [666, 427], [666, 661], [447, 661]] },
+  ];
+  const balconies = [{ id: 'balk', x: 24, y: -228, w: 313, h: 178 }];
+  const fixed = [
+    { id: 'fx-wc', type: 'toilet', name: 'WC podwieszane', x: 490, y: 630, w: 38, d: 62, h: 40, rot: 180 },
+    { id: 'fx-basin', type: 'washbasin', name: 'Umywalka', x: 562, y: 638.5, w: 60, d: 45, h: 85, rot: 180 },
+    { id: 'fx-bath', type: 'bathtub', name: 'Wanna', x: 628.5, y: 512, w: 170, d: 75, h: 56, rot: 90 },
+    { id: 'fx-sink', type: 'kbase', name: 'Zlewozmywak', x: 30, y: 621, w: 80, d: 60, h: 90, rot: 270, params: { sink: true } },
+    { id: 'fx-stove', type: 'stove', name: 'Kuchenka', x: 30, y: 506, w: 60, d: 60, h: 85, rot: 270 },
+  ];
+  const bathAlt = {
+    tub: { type: 'bathtub', name: 'Wanna', x: 628.5, y: 512, w: 170, d: 75, h: 56, rot: 90 },
+    shower: { type: 'shower', name: 'Prysznic', x: 621, y: 487, w: 90, d: 120, h: 200, rot: 0 },
+  };
+  return {
+    id: 'wyl',
+    name: 'Wylosowane',
+    title: 'Wylosowane mieszkanie – ok. 42 m², 2 pokoje',
+    sub: '2 pokoje, przedpokój, balkon (skala z łóżka)',
+    calib:
+      'Skala wyznaczona metodą na łóżko: łóżko 160 cm ma na zdjęciu rzutu 259 px, więc 1 px ≈ 0,62 cm – wnętrze ok. 6,66 × 6,61 m, razem ok. 42 m². ',
+    height: 265,
+    walls,
+    openings,
+    rooms,
+    balconies,
+    fixed,
+    bathAlt,
+    entry: [373, 615],
+    underlay: { src: 'docs/podklad-wylosowane.jpg', x: -60.1, y: -246.8, w: 781.2, h: 979.6 },
+  };
+}
+
+export const LAYOUTS = { wyl: makeWyl(), m39: makeM39(), m45: makeM45() };
+// „Wylosowane” jako pierwsze – to mieszkanie, które najpewniej przypadnie
+export const LAYOUT_IDS = ['wyl', 'm39', 'm45'];
 
 export function freshLayout(id) {
   return clone(LAYOUTS[id]);

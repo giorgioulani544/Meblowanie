@@ -66,7 +66,11 @@ export function drawArrangementThumb(canvas, A) {
     else ctx.fillRect(w.x + 1, w.y + o.off, w.w - 2, o.len);
   }
   // meble (najpierw dywany, potem reszta, na końcu ścienne)
-  const fixed = L.fixed.map((f) => ({ elev: 0, mat: 'white', mat2: 'white', params: {}, ...f }));
+  const bathKind = A.settings && A.settings.bath;
+  const fixed = L.fixed.map((f) => {
+    const alt = f.id === 'fx-bath' && bathKind && L.bathAlt && L.bathAlt[bathKind];
+    return { elev: 0, mat: 'white', mat2: 'white', params: {}, ...f, ...(alt || {}) };
+  });
   for (const it of fixed) {
     const fm = A.fixedMats && A.fixedMats[it.type];
     if (fm) [it.mat, it.mat2] = fm;

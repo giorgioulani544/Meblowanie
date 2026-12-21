@@ -94,7 +94,7 @@ export class UI {
       h('div', { class: 'brand' }, h('span', { class: 'logo' }, '▦'), h('span', { class: 'brand-name' }, 'Meblowanie')),
       this.layoutSwitch,
       h('div', { class: 'proj' }, this.projSelect, menuBtn),
-      h('button', { class: 'btn arr-btn', title: 'Gotowe aranżacje – kilkanaście układów i palet ścian', onclick: () => this.showArrangements(store.project?.layoutId) }, '✦ Aranżacje'),
+      h('button', { class: 'btn arr-btn', title: 'Gotowe aranżacje – ok. 150 układów mebli w różnych kolorach', onclick: () => this.showArrangements(store.project?.layoutId) }, '✦ Aranżacje'),
       h('div', { class: 'spacer' }),
       this.saveEl,
       h('div', { class: 'grp' }, this.undoBtn, this.redoBtn),
@@ -711,7 +711,7 @@ export class UI {
     body.append(
       h('div', { class: 'note' },
         h('b', {}, 'Wymiary są szacunkowe. '),
-        'Odczytałem je ze zdjęcia rzutu i skalibrowałem tak, by metraż wynosił ok. ' + (p.layoutId === 'm39' ? '39' : '45') + ' m². ',
+        LAYOUTS[p.layoutId]?.calib || 'Odczytałem je ze zdjęcia rzutu dewelopera. ',
         'Gdy dostaniesz kartę lokalu z wymiarami, popraw je tutaj: przeciągnij ściany na rzucie, wpisz dokładne wartości po kliknięciu ściany albo użyj skalowania poniżej. Włącz „Podkład”, by porównać ze zdjęciem.',
       ),
       h('h3', {}, 'Pomieszczenia'),
@@ -747,7 +747,7 @@ export class UI {
       h('div', { class: 'row' }, h('span', {}, 'Wg wymiarów pokoju'), roomSel),
       h('div', { class: 'grid2' }, h('label', { class: 'fld' }, h('span', {}, 'Szerokość (←→) [cm]'), rw), h('label', { class: 'fld' }, h('span', {}, 'Głębokość (↑↓) [cm]'), rd)),
       h('div', { class: 'btn-row' }, h('button', { class: 'btn sm', onclick: () => this.scaleToRoom(roomSel.value, +rw.value, +rd.value) }, 'Skaluj wg pokoju')),
-      h('p', { class: 'muted small' }, 'Skalowanie zachowuje grubość ścian i wielkość drzwi/okien, a meble przesuwa razem z pomieszczeniami.'),
+      h('p', { class: 'muted small' }, 'Skalowanie zachowuje grubość ścian i wielkość drzwi/okien, a meble przesuwa razem z pomieszczeniami: meble przy ścianach zostają przy nich, a stykające się szafki (np. ciąg kuchenny) przesuwają się razem.'),
     );
 
     // łazienka, wysokość, podkład
@@ -842,7 +842,8 @@ export class UI {
         const x0 = mx(b.x), x1 = mx(b.x + b.w);
         b.x = r1(x0);
         b.w = r1(x1 - x0);
-        b.y = r1(my(b.y));
+        // głębokość balkonu bez zmian; przesuwamy krawędź przylegającą do budynku
+        b.y = r1(b.y + b.h <= 0 ? my(b.y + b.h) - b.h : my(b.y));
       }
       if (N.entry) N.entry = [mx(N.entry[0]), my(N.entry[1])];
       if (N.underlay) {
@@ -850,19 +851,105 @@ export class UI {
         const x0 = mx(u.x), x1 = mx(u.x + u.w), y0 = my(u.y), y1 = my(u.y + u.h);
         Object.assign(u, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
       }
+      // meble: środek przesuwamy razem z pomieszczeniem, a meble stojące przy ścianie zostają przy niej
+      // (inaczej po zmniejszeniu wanna, łóżko czy szafa „wchodziłyby” w ścianę); stykające się szafki
+      // (np. ciąg kuchenny) przesuwają się razem, żeby nie zachodziły na siebie
+      const nx = this.scaleAxis(L, mx, 'x', p.items);
+      const ny = this.scaleAxis(L, my, 'y', p.items);
+      p.items.forEach((it, i) => {
+        it.x = r1(nx[i]);
+        it.y = r1(ny[i]);
+      });
+      // zamienniki wanny/prysznica – każdy osobno (nie stoją jednocześnie z resztą)
       for (const alt of Object.values(N.bathAlt || {})) {
-        alt.x = r1(mx(alt.x));
-        alt.y = r1(my(alt.y));
-      }
-      for (const it of p.items) {
-        it.x = r1(mx(it.x));
-        it.y = r1(my(it.y));
+        alt.x = r1(this.scaleAxis(L, mx, 'x', [alt])[0]);
+        alt.y = r1(this.scaleAxis(L, my, 'y', [alt])[0]);
       }
       p.layout = N;
     });
     const total = store.project.layout.rooms.reduce((a, r) => a + polyArea(r.poly), 0);
     this.toast(`Nowa powierzchnia: ${fmtArea(total)}`);
     this.plan.fit();
+  }
+  // Nowe współrzędne środków elementów wzdłuż osi po skalowaniu (m = mapa osi).
+  // Elementy stykające się bokami (w tym samym rzędzie i na tej samej wysokości) tworzą sztywne grupy;
+  // grupa dosunięta do ściany zostaje przy niej, pozostałe przesuwają się środkiem razem z pomieszczeniem.
+  scaleAxis(L, m, axis, items) {
+    const TOL = 1.5, LINK = 5;
+    const NO_CHAIN = new Set(['rug', 'floorzone', 'pendant', 'curtain', 'blind', 'tracklight', 'walllamp']);
+    const d = items.map((it) => {
+      const bb = polyBounds(rectCorners(it.x, it.y, it.w, it.d, it.rot || 0));
+      const e0 = it.elev || 0;
+      return {
+        c: axis === 'x' ? it.x : it.y,
+        a: axis === 'x' ? bb.x0 : bb.y0, b: axis === 'x' ? bb.x1 : bb.y1,
+        o0: axis === 'x' ? bb.y0 : bb.x0, o1: axis === 'x' ? bb.y1 : bb.x1,
+        e0, e1: e0 + (it.h || 0), chain: !NO_CHAIN.has(it.type),
+      };
+    });
+    // przyleganie do ścian poprzecznych do osi i najbliższe ściany po obu stronach
+    items.forEach((it, i) => (d[i].fixed = !!it.fixed));
+    for (const q of d) {
+      q.atA = q.atB = false;
+      q.wa = -Infinity;
+      q.wb = Infinity;
+      for (const w of L.walls) {
+        const horiz = wallIsHoriz(w);
+        if (axis === 'x' ? horiz : !horiz) continue;
+        const w0 = axis === 'x' ? w.x : w.y, w1 = axis === 'x' ? w.x + w.w : w.y + w.h;
+        const p0 = axis === 'x' ? w.y : w.x, p1 = axis === 'x' ? w.y + w.h : w.x + w.w;
+        if (Math.min(q.o1, p1) - Math.max(q.o0, p0) <= 0.5) continue;
+        if (Math.abs(q.a - w1) < TOL) q.atA = true;
+        if (Math.abs(q.b - w0) < TOL) q.atB = true;
+        if (w1 <= q.a + TOL) q.wa = Math.max(q.wa, w1);
+        if (w0 >= q.b - TOL) q.wb = Math.min(q.wb, w0);
+      }
+    }
+    // grupy (union-find)
+    const par = d.map((_, i) => i);
+    const find = (i) => (par[i] === i ? i : (par[i] = find(par[i])));
+    for (let i = 0; i < d.length; i++) {
+      const A = d[i];
+      if (!A.chain) continue;
+      for (let j = i + 1; j < d.length; j++) {
+        const B = d[j];
+        if (!B.chain) continue;
+        if (Math.min(A.o1, B.o1) - Math.max(A.o0, B.o0) <= 0.5) continue; // nie w jednym rzędzie
+        if (Math.min(A.e1, B.e1) - Math.max(A.e0, B.e0) <= 0.5) continue; // różne wysokości (np. szafki górne)
+        // stykają się albo dzieli je mała szczelina (np. szafka nocna przy łóżku) – odstęp zostaje zachowany
+        const touch = (B.a - A.b > -TOL && B.a - A.b < LINK) || (A.a - B.b > -TOL && A.a - B.b < LINK);
+        const overlap = Math.min(A.b, B.b) - Math.max(A.a, B.a);
+        if (touch && overlap < TOL) par[find(i)] = find(j);
+      }
+    }
+    const groups = new Map();
+    d.forEach((q, i) => {
+      const r = find(i);
+      if (!groups.has(r)) groups.set(r, []);
+      groups.get(r).push(i);
+    });
+    const out = new Array(d.length);
+    for (const idx of groups.values()) {
+      const A = Math.min(...idx.map((i) => d[i].a)), B = Math.max(...idx.map((i) => d[i].b));
+      const endA = idx.filter((i) => d[i].atA && Math.abs(d[i].a - A) < TOL);
+      const endB = idx.filter((i) => d[i].atB && Math.abs(d[i].b - B) < TOL);
+      let shift;
+      if (endA.length && !endB.length) shift = m(A) - A;
+      else if (endB.length && !endA.length) shift = m(B) - B;
+      else if (endA.length && endB.some((i) => d[i].fixed) && !endA.some((i) => d[i].fixed)) shift = m(B) - B; // przy elemencie stałym
+      else if (endA.length && endA.some((i) => d[i].fixed)) shift = m(A) - A;
+      else if (idx.length === 1) shift = m(d[idx[0]].c) - d[idx[0]].c;
+      else shift = m((A + B) / 2) - (A + B) / 2;
+      // nie wjeżdżaj w najbliższe ściany (jeśli grupa się mieści)
+      let lo = -Infinity, hi = Infinity;
+      for (const i of idx) {
+        if (d[i].wa > -Infinity) lo = Math.max(lo, m(d[i].wa) - d[i].a);
+        if (d[i].wb < Infinity) hi = Math.min(hi, m(d[i].wb) - d[i].b);
+      }
+      if (lo <= hi) shift = clamp(shift, lo, hi);
+      for (const i of idx) out[i] = d[i].c + shift;
+    }
+    return out;
   }
   solveK(fn, target) {
     let lo = 0.4, hi = 2.5;
@@ -1386,7 +1473,7 @@ export class UI {
     this.showNewProject(null, true);
   }
   showNewProject(layoutId, first = false) {
-    let chosen = layoutId || 'm39';
+    let chosen = layoutId || LAYOUT_IDS[0];
     const cards = h('div', { class: 'choose' });
     const draw = () => {
       cards.innerHTML = '';
@@ -1399,7 +1486,7 @@ export class UI {
         } },
           h('img', { src: L.underlay.src, alt: L.title }),
           h('b', {}, L.name),
-          h('span', {}, L.title.replace(/^Mieszkanie ok\. \d+ m² – /, '')),
+          h('span', {}, L.sub || L.title),
           h('small', { class: 'muted' }, `${L.rooms.map((r) => r.name).join(', ')} · ok. ${fmtArea(area)}`),
         ));
       }
@@ -1433,25 +1520,68 @@ export class UI {
     this.toast(`Paleta „${PALETTES[id].n}” – ściany, podłogi${furniture ? ', kuchnia i meble' : ''} (Ctrl+Z / ↶ cofa).`);
   }
   showArrangements(layoutId, { first = false } = {}) {
-    let lid = layoutId || store.project?.layoutId || 'm39';
+    let lid = layoutId || store.project?.layoutId || LAYOUT_IDS[0];
+    let fPlan = '';
+    let fPal = '';
     const tabs = h('div', { class: 'seg' });
+    const filters = h('div', { class: 'arr-filters' });
     const grid = h('div', { class: 'arr-grid' });
+    let io = null;
     const render = () => {
       tabs.innerHTML = '';
       for (const id of LAYOUT_IDS) {
         const n = ARRANGEMENTS.filter((a) => a.layoutId === id).length;
         tabs.append(h('button', { class: lid === id ? 'on' : '', onclick: () => {
           lid = id;
+          fPlan = '';
+          fPal = '';
           render();
         } }, `${LAYOUTS[id].name} (${n})`));
       }
+      const all = ARRANGEMENTS.filter((a) => a.layoutId === lid);
+      const list = all.filter((a) => (!fPlan || a.plan === fPlan) && (!fPal || a.palette === fPal));
+      // filtry: układ mebli i kolory (przy wielu aranżacjach łatwiej znaleźć swoją)
+      filters.innerHTML = '';
+      const plans = [...new Set(all.map((a) => a.plan))];
+      const pals = [...new Set(all.map((a) => a.palette))];
+      const selPlan = h('select', { onchange: (e) => {
+        fPlan = e.target.value;
+        render();
+      } },
+        h('option', { value: '' }, `Wszystkie układy (${plans.length})`),
+        ...plans.map((k) => h('option', { value: k, selected: k === fPlan }, PLANS[k].n)),
+      );
+      const selPal = h('select', { onchange: (e) => {
+        fPal = e.target.value;
+        render();
+      } },
+        h('option', { value: '' }, `Wszystkie kolory (${pals.length})`),
+        ...pals.map((k) => h('option', { value: k, selected: k === fPal }, PALETTES[k].n)),
+      );
+      filters.append(...[
+        h('label', { class: 'fld' }, h('span', {}, 'Układ mebli'), selPlan),
+        h('label', { class: 'fld' }, h('span', {}, 'Kolory'), selPal),
+        h('button', { class: 'btn', title: 'Pokaż losową aranżację z listy', onclick: () => {
+          const cards = [...grid.children];
+          if (!cards.length) return;
+          const c = cards[Math.floor(Math.random() * cards.length)];
+          for (const x of grid.querySelectorAll('.arr-card.pick')) x.classList.remove('pick');
+          c.classList.add('pick');
+          c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } }, '🎲 Losuj'),
+        h('span', { class: 'muted small' }, list.length === all.length ? `${list.length} aranżacji` : `${list.length} z ${all.length}`),
+        fPlan || fPal ? h('button', { class: 'btn sm', onclick: () => {
+          fPlan = '';
+          fPal = '';
+          render();
+        } }, 'Wyczyść filtry') : null,
+      ].filter(Boolean));
       grid.innerHTML = '';
-      const list = ARRANGEMENTS.filter((a) => a.layoutId === lid);
-      // miniatury rysujemy partiami, żeby okno pojawiło się od razu
+      if (io) io.disconnect();
       const cards = list.map((a) => {
         const P = PALETTES[a.palette];
         const plan = PLANS[a.plan];
-        const img = h('img', { alt: a.name, loading: 'lazy' });
+        const img = h('img', { alt: a.name });
         const sameLayout = store.project && store.project.layoutId === a.layoutId;
         const card = h('div', { class: 'arr-card' },
           h('div', { class: 'arr-thumb' }, img),
@@ -1470,23 +1600,41 @@ export class UI {
             ),
           ),
         );
-        return [card, img, a];
+        card._arr = a;
+        card._img = img;
+        return card;
       });
-      grid.append(...cards.map((c) => c[0]));
-      let i = 0;
-      const step = () => {
-        if (!grid.isConnected && i > 0) return;
-        const until = performance.now() + 30;
-        while (i < cards.length && performance.now() < until) {
-          const [, img, a] = cards[i++];
-          img.src = arrangementThumbURL(buildArrangement(a.id));
-        }
-        if (i < cards.length) setTimeout(step, 0);
+      grid.append(...cards);
+      // miniatury rysujemy dopiero, gdy karta jest blisko widoku (przy ~120 kartach okno otwiera się od razu)
+      const paint = (card) => {
+        if (card._done) return;
+        card._done = true;
+        card._img.src = arrangementThumbURL(buildArrangement(card._arr.id));
       };
-      setTimeout(step, 0);
+      const root = grid.closest('.modal-body');
+      if (typeof IntersectionObserver !== 'undefined' && root) {
+        io = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            paint(e.target);
+            io.unobserve(e.target);
+          }
+        }, { root, rootMargin: '700px 0px' });
+        for (const c of cards) io.observe(c);
+      } else {
+        let i = 0;
+        const step = () => {
+          if (!grid.isConnected && i > 0) return;
+          const until = performance.now() + 30;
+          while (i < cards.length && performance.now() < until) paint(cards[i++]);
+          if (i < cards.length) setTimeout(step, 0);
+        };
+        setTimeout(step, 0);
+      }
     };
     const content = h('div', { class: 'arr' },
       h('div', { class: 'arr-top' }, tabs, h('span', { class: 'muted small' }, 'Każda aranżacja tworzy nowy projekt (Twoje obecne projekty zostają bez zmian). Potem wszystko możesz dowolnie zmieniać.')),
+      filters,
       grid,
     );
     const close = this.modal('✦ Gotowe aranżacje', content, { wide: true, xwide: true, closable: !first || !!store.project });
@@ -1617,8 +1765,8 @@ export class UI {
     const content = h('div', { class: 'help' },
       h('h3', {}, 'Jak zacząć'),
       h('ol', {},
-        h('li', {}, 'Wybierz mieszkanie u góry (39 m² / 45 m²). Każde może mieć kilka projektów (wariantów).'),
-        h('li', {}, '„✦ Aranżacje”: kilkanaście gotowych układów z różnymi ścianami (jasne, ciemne, lamele, beton, cegła…). „Utwórz projekt” robi z aranżacji nowy projekt, „Tylko kolory” nakłada samą paletę na bieżący.'),
+        h('li', {}, 'Wybierz mieszkanie u góry (Wylosowane / 39 m² / 45 m²). Każde może mieć kilka projektów (wariantów).'),
+        h('li', {}, '„✦ Aranżacje”: ok. 150 gotowych aranżacji (dla Wylosowanego 6 układów mebli × 20 palet kolorów: jasne, ciemne, lamele, beton, cegła, szałwia, granat, oliwka, róż…). Filtry „Układ mebli” i „Kolory” zawężają listę, „🎲 Losuj” pokazuje przypadkową. „Utwórz projekt” robi z aranżacji nowy projekt, „Tylko kolory” nakłada samą paletę na bieżący.'),
         h('li', {}, 'Zakładka „Meble”: kliknij lub przeciągnij mebel na rzut. TV, lamele, obrazy i szafki górne same przyklejają się do ściany.'),
         h('li', {}, 'Kliknij mebel, aby zmienić wymiary, kolor (czerń, biel, szarości, dąb artisan…) i opcje (np. przekątna TV, liczba drzwi szafy).'),
         h('li', {}, 'Zakładka „Ściany i podłogi”: kliknij ścianę, aby nadać farbę, beton dekoracyjny, lamele lub płytki; kliknij podłogę, by zmienić panele/płytki.'),
@@ -1636,7 +1784,9 @@ export class UI {
         ].map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, v))),
       ),
       h('h3', {}, 'O wymiarach'),
-      h('p', {}, 'Wymiary ścian zostały oszacowane ze zdjęcia rzutu z prezentacji (skala dobrana tak, by powierzchnie wynosiły ok. 39 i 45 m²; symbole mebli na rzucie są uproszczone i nie nadają się do kalibracji). Zanim kupisz meble na wymiar, sprawdź wymiary w karcie lokalu i popraw je w zakładce „Układ”. Kierunek północy pokazuje strzałka na rzucie – balkon jest od wschodu, co wpływa na światło w 3D.'),
+      h('p', {}, 'Wylosowane: wymiary policzone metodą na łóżko – łóżko 160 cm ma na zdjęciu rzutu 259 px, więc 1 px ≈ 0,62 cm (długość tego łóżka wychodzi wtedy ok. 2 m, czyli rysunek trzyma skalę). Wnętrze ma ok. 6,66 × 6,61 m, pomieszczenia razem ok. 42 m². Balkon i okna są od zachodu (słońce po południu).'),
+      h('p', {}, 'Mieszkania 39 i 45 m²: skala dobrana tak, by powierzchnie wynosiły ok. 39 i 45 m² (symbole mebli na tamtym rzucie są za małe i nie nadawały się do kalibracji); balkon jest od wschodu.'),
+      h('p', {}, 'Wszystkie wymiary są szacunkowe. Zanim kupisz meble na wymiar, sprawdź kartę lokalu i popraw wymiary w zakładce „Układ” (np. „Skaluj” do dokładnego metrażu). Kierunek północy pokazuje strzałka na rzucie – wpływa na światło w 3D.'),
       h('h3', {}, 'Zapisywanie'),
       h('p', {}, 'Wszystko zapisuje się automatycznie w IndexedDB tej przeglądarki. Aby przenieść projekt na inny komputer/telefon, użyj „Udostępnij link do projektu” (cały projekt jest w linku) albo „Eksport projektu (JSON)” i „Import”. Wersje pozwalają zapamiętać kilka wariantów aranżacji.'),
     );

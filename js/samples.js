@@ -1,4 +1,4 @@
-// Przykładowe aranżacje (punkt startowy) dla obu mieszkań.
+// Przykładowe aranżacje (punkt startowy) dla każdego mieszkania.
 
 import { findTemplate, itemFromTemplate } from './catalog.js';
 
@@ -13,6 +13,59 @@ function I(k, x, y, rot = 0, over = {}) {
 }
 
 export function sampleItems(layoutId) {
+  if (layoutId === 'wyl') {
+    // tak jak na rzucie dewelopera
+    return {
+      items: [
+        // --- Salon ---
+        I('rug160', 225, 138, 90),
+        I('sofa3', 344.5, 138, 90, { w: 200, name: 'Sofa 3-os. 200' }),
+        I('coffee_oak', 230, 138, 90, { w: 110 }),
+        I('slats_oak_led', 1.5, 138, 270, { w: 200, name: 'Lamele dąb za TV' }),
+        I('rtv200', 24.5, 138, 270, { w: 180, name: 'Szafka RTV 180' }),
+        I('tv65w', 5.5, 138, 270),
+        I('floorlamp', 24, 20, 0),
+        I('curtain', 173, 7, 0, { w: 210, params: { open: true } }),
+        I('curtain', 506, 7, 0, { w: 150, params: { open: true } }),
+        // --- Jadalnia ---
+        I('pendant', 58, 327, 0),
+        I('table_r100', 58, 327, 0, { name: 'Stół okrągły Ø100' }),
+        I('chair_b', 58, 271, 0),
+        I('chair_b', 58, 383, 180),
+        I('chair_b', 114, 327, 90),
+        // --- Aneks kuchenny (ciąg przy lewej ścianie + lodówka przy ściance) ---
+        I('kb40', 30, 452, 270, { w: 48, name: 'Szafka dolna 48' }),
+        I('kbdw', 30, 558.5, 270),
+        I('kw60', 17.5, 452, 270, { w: 48, name: 'Szafka górna 48' }),
+        I('hood', 25, 506, 270),
+        I('kw40', 17.5, 558.5, 270, { w: 45, name: 'Szafka górna 45' }),
+        I('kw80', 17.5, 621, 270),
+        I('fridge', 198, 459.5, 0),
+        // --- Przedpokój ---
+        I('hallward', 271, 544, 270, { w: 224, name: 'Szafa przesuwna z lustrem 224×60' }),
+        I('shoecab', 417, 466, 90, { w: 74, name: 'Szafka na buty 74×30' }),
+        I('bmirror_r', 430.5, 466, 90, { elev: 125, name: 'Lustro okrągłe Ø60' }),
+        // --- Sypialnia ---
+        I('bed160', 559, 136, 90),
+        I('night', 644, 26.5, 90),
+        I('night', 644, 245.5, 90),
+        I('picture', 664.5, 136, 90, { elev: 125, w: 80, h: 60, name: 'Grafika nad łóżkiem' }),
+        I('ward250s', 535, 379.5, 180),
+        I('rug_stripe', 522, 136, 90, { w: 200, d: 140 }),
+        // --- Łazienka ---
+        I('washer', 477, 458, 0),
+        I('bmirror', 562, 659.5, 180),
+        I('rug_bath', 540, 560, 0),
+        // --- Balkon ---
+        I('balc_table', 215, -145, 0),
+        I('balc_chair', 170, -145, 270),
+        I('balc_chair', 260, -145, 90),
+        I('balc_planter', 80, -213, 0),
+      ],
+      finishes: {},
+      floors: {},
+    };
+  }
   if (layoutId === 'm39') {
     return {
       items: [
@@ -30,10 +83,10 @@ export function sampleItems(layoutId) {
         I('pendant', 430, 290, 0),
         // --- Jadalnia ---
         I('table120', 430, 290, 0),
-        I('chair_b', 400, 236, 180),
-        I('chair_b', 460, 236, 180),
-        I('chair_b', 400, 344, 0),
-        I('chair_b', 460, 344, 0),
+        I('chair_b', 400, 236, 0),
+        I('chair_b', 460, 236, 0),
+        I('chair_b', 400, 344, 180),
+        I('chair_b', 460, 344, 180),
         // --- Kuchnia (ciąg przy ścianie szczytowej) ---
         I('fridge', 585.5, -74, 90),
         I('kb40', 588, -19, 90, { w: 50 }),
@@ -76,10 +129,10 @@ export function sampleItems(layoutId) {
       I('kwopen', 182.5, 15, 0, { w: 45 }),
       // --- Jadalnia ---
       I('table140', 175, 245, 0),
-      I('chair_g', 140, 191, 180),
-      I('chair_g', 210, 191, 180),
-      I('chair_g', 140, 299, 0),
-      I('chair_g', 210, 299, 0),
+      I('chair_g', 140, 191, 0),
+      I('chair_g', 210, 191, 0),
+      I('chair_g', 140, 299, 180),
+      I('chair_g', 210, 299, 180),
       I('pendant', 175, 245, 0),
       // --- Salon ---
       I('rug200', 150, 475, 90, { w: 230, d: 180 }),

@@ -366,10 +366,10 @@ export const SETS = [
     n: 'Jadalnia: stół 140 + 4 krzesła',
     items: [
       { k: 'table140', x: 0, y: 0 },
-      { k: 'chair_b', x: -35, y: -55, rot: 180 },
-      { k: 'chair_b', x: 35, y: -55, rot: 180 },
-      { k: 'chair_b', x: -35, y: 55, rot: 0 },
-      { k: 'chair_b', x: 35, y: 55, rot: 0 },
+      { k: 'chair_b', x: -35, y: -55, rot: 0 },
+      { k: 'chair_b', x: 35, y: -55, rot: 0 },
+      { k: 'chair_b', x: -35, y: 55, rot: 180 },
+      { k: 'chair_b', x: 35, y: 55, rot: 180 },
     ],
   },
   {
@@ -378,8 +378,8 @@ export const SETS = [
     n: 'Jadalnia: stół Ø90 + 2 krzesła',
     items: [
       { k: 'table_r90w', x: 0, y: 0 },
-      { k: 'chair_boucle', x: 0, y: -58, rot: 180 },
-      { k: 'chair_boucle', x: 0, y: 58, rot: 0 },
+      { k: 'chair_boucle', x: 0, y: -58, rot: 0 },
+      { k: 'chair_boucle', x: 0, y: 58, rot: 180 },
     ],
   },
   {

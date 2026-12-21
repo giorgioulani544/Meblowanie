@@ -222,7 +222,7 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .modal-body { padding: 16px 18px; overflow-y: auto; line-height: 1.5; }
 .modal-body > div > input[type='text'] { width: 100%; margin-top: 12px; }
-.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .choice {
   display: flex; flex-direction: column; gap: 4px; text-align: left; border: 2px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; cursor: pointer;
 }
@@ -255,6 +255,11 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .arr-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .arr-top .muted { flex: 1; min-width: 220px; }
 .arr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.arr-filters { display: flex; align-items: flex-end; gap: 8px 10px; flex-wrap: wrap; margin: -2px 0 12px; }
+.arr-filters .fld { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #5d6168; }
+.arr-filters select { max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13.5px; color: var(--ink); }
+.arr-filters .muted { align-self: center; }
+.arr-card.pick { outline: 3px solid var(--accent); outline-offset: -1px; box-shadow: 0 0 0 6px rgba(47, 124, 246, 0.18); }
 .arr-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
 .arr-thumb { background: #f6f6f4; aspect-ratio: 6 / 7; display: flex; align-items: center; justify-content: center; }
 .arr-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -377,6 +382,8 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
   .modal-head { padding: calc(10px + var(--safe-t)) 14px 10px; }
   .modal-body { padding: 12px 14px calc(16px + var(--safe-b)); flex: 1; }
   .arr-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .arr-filters .fld { flex: 1 1 140px; min-width: 0; }
+  .arr-filters select { width: 100%; }
   .arr-info { padding: 8px 9px 2px; }
   .arr-info > b { font-size: 13.5px; }
   .arr-info > p, .arr-info details { display: none; }

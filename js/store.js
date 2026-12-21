@@ -86,6 +86,10 @@ export const store = {
         if (r) r.floor = fl;
       }
       Object.assign(p.settings, preset.settings || {});
+      // aranżacja może zamienić wannę na prysznic (lub odwrotnie)
+      const alt = preset.settings && preset.settings.bath && L.bathAlt && L.bathAlt[preset.settings.bath];
+      const bathIt = p.items.find((i) => i.id === 'fx-bath');
+      if (alt && bathIt && bathIt.type !== alt.type) Object.assign(bathIt, clone(alt), { params: {}, mat: preset.settings.bath === 'shower' ? 'metal_black' : 'white' });
       for (const it of p.items) {
         const fm = it.fixed && preset.fixedMats && preset.fixedMats[it.type];
         if (fm) [it.mat, it.mat2] = fm;

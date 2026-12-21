@@ -134,6 +134,46 @@ export const PALETTES = {
     set: { doorColor: 'black', frameColor: 'black', skirting: 'black', ceilingColor: '#f1f1ef' },
     m: { sofa: 'fab_graphite', leg: 'metal_black', wood: 'oak_artisan', metal: 'metal_black', rtv2: 'black', front: 'black', top: 'oak_artisan', upper: 'black', ward: 'black', ward2: 'black', bed: 'fab_graphite', linen: 'linen_grey', night: ['black', 'oak_artisan'], chair: 'chair_b', arm: 'armchair_b', rug: ['dark_grey', 'black', 'border'], curtain: 'fab_graphite', pendant: 'pendant', lamp: 'floorlamp_arc', plant: 'plant_tall', fridge: 'fridge_b', mirror: 'bmirror', balc: 'bistro' },
   },
+  blue: {
+    n: 'Niebieskoszary + dąb bielony',
+    d: 'Biel i dąb bielony, niebieskoszara ściana za sofą i w sypialni, niebieskie fronty kuchni, lamele w jasnym dębie za TV.',
+    walls: 'paint_white', floor: 'white_oak_planks', bath: 'tiles_white', bathFloor: 'terrazzo',
+    tvWall: 'slats_white_oak', bedWall: 'paint_blue', sofaWall: 'paint_blue',
+    set: { doorColor: 'white', frameColor: 'white', skirting: 'white', ceilingColor: '#f6f6f4' },
+    m: { sofa: 'fab_light', leg: 'oak_white', wood: 'oak_white', metal: 'white', rtv2: 'white', front: 'blue', top: 'oak_white', upper: 'white', ward: 'white', ward2: 'white', bed: 'fab_blue', linen: 'linen_white', night: ['white', 'oak_white'], chair: 'chair_wood', arm: 'armchair_rattan', rug: ['cream', 'blue', 'stripes'], curtain: 'linen_white', pendant: 'pendant_w', lamp: 'floorlamp', plant: 'plant_l', fridge: 'ktallfridge', mirror: 'bmirror_r', balc: 'lounge' },
+  },
+  olive: {
+    n: 'Oliwka + trawertyn',
+    d: 'Ciepła biel, oliwkowa ściana za sofą i łóżkiem, trawertyn za TV i w łazience, oliwkowa kuchnia z trawertynowym blatem, jodełka dębowa.',
+    walls: 'paint_warm', floor: 'herringbone', bath: 'travertine', bathFloor: 'tiles_beige',
+    tvWall: 'travertine', bedWall: 'paint_olive', sofaWall: 'paint_olive',
+    set: { doorColor: 'oak_natural', frameColor: 'graphite', skirting: 'white', ceilingColor: '#f4f1ec' },
+    m: { sofa: 'boucle', leg: 'oak_natural', wood: 'oak_natural', metal: 'metal_black', rtv2: 'oak_natural', front: 'olive', top: 'travertine', upper: 'cream', ward: 'white', ward2: 'oak_natural', bed: 'velvet_olive', linen: 'linen_white', night: ['oak_natural', 'oak_natural'], chair: 'chair_rattan', arm: 'armchair_cognac', rug: ['beige', 'olive', 'border'], curtain: 'linen_white', pendant: 'pendant_brass', lamp: 'floorlamp', plant: 'plant_tall', fridge: 'ktallfridge', mirror: 'mirror_r80', balc: 'lounge' },
+  },
+  blush: {
+    n: 'Pudrowy róż + biel',
+    d: 'Biel, pudroworóżowa ściana za sofą i łóżkiem, białe lamele za TV, jodełka w bielonym dębie, biała kuchnia z marmurem i złote dodatki.',
+    walls: 'paint_white', floor: 'herringbone_white', bath: 'tiles_white', bathFloor: 'tiles_light',
+    tvWall: 'slats_white', bedWall: 'paint_blush', sofaWall: 'paint_blush',
+    set: { doorColor: 'white', frameColor: 'white', skirting: 'white', ceilingColor: '#f7f6f4' },
+    m: { sofa: 'boucle', leg: 'gold', wood: 'oak_white', metal: 'gold', rtv2: 'white', front: 'white', top: 'marble_white', upper: 'white', ward: 'white', ward2: 'white', bed: 'velvet_blush', linen: 'linen_white', night: ['white', 'white'], chair: 'chair_boucle', arm: 'armchair', rug: ['cream', 'blush', 'plain'], curtain: 'linen_white', pendant: 'pendant_brass', lamp: 'floorlamp', plant: 'plant_l', fridge: 'ktallfridge', mirror: 'mirror_r80', balc: 'lounge' },
+  },
+  ochre: {
+    n: 'Musztarda + grafit',
+    d: 'Jasna szarość, grafitowa ściana za sofą i łóżkiem, musztardowa sofa, czarne lamele za TV, grafitowa kuchnia z dębowym blatem.',
+    walls: 'paint_light_grey', floor: 'oak_artisan_planks', bath: 'tiles_graphite', bathFloor: 'tiles_grey',
+    tvWall: 'slats_black', bedWall: 'paint_graphite', sofaWall: 'paint_graphite',
+    set: { doorColor: 'graphite', frameColor: 'black', skirting: 'graphite', ceilingColor: '#f3f3f1' },
+    m: { sofa: 'velvet_ochre', leg: 'metal_black', wood: 'oak_artisan', metal: 'metal_black', rtv2: 'black', front: 'graphite', top: 'oak_artisan', upper: 'graphite', ward: 'white', ward2: 'graphite', bed: 'fab_grey', linen: 'linen_white', night: ['black', 'oak_artisan'], chair: 'chair_b', arm: 'armchair_cognac', rug: ['light_grey', 'ochre', 'geo'], curtain: 'fab_graphite', pendant: 'pendant', lamp: 'floorlamp_arc', plant: 'plant_l', fridge: 'fridge_b', mirror: 'bmirror', balc: 'bistro' },
+  },
+  taupe: {
+    n: 'Taupe + orzech',
+    d: 'Złamana biel, ściany taupe za sofą i łóżkiem, lamele orzechowe za TV, deska orzech na podłodze, kuchnia taupe z białym marmurem.',
+    walls: 'paint_warm', floor: 'walnut_planks', bath: 'tiles_beige', bathFloor: 'tiles_beige',
+    tvWall: 'slats_walnut', bedWall: 'paint_taupe', sofaWall: 'paint_taupe',
+    set: { doorColor: 'white', frameColor: 'graphite', skirting: 'white', ceilingColor: '#f4f2ee' },
+    m: { sofa: 'fab_beige', leg: 'walnut', wood: 'walnut', metal: 'black', rtv2: 'walnut', front: 'taupe', top: 'marble_white', upper: 'cream', ward: 'white', ward2: 'taupe', bed: 'fab_taupe', linen: 'linen_white', night: ['walnut', 'walnut'], chair: 'chair_beige', arm: 'armchair_cognac', rug: ['cream', 'taupe', 'berber'], curtain: 'fab_beige', pendant: 'pendant_brass', lamp: 'floorlamp', plant: 'plant_tall', fridge: 'ktallfridge', mirror: 'mirror_r80', balc: 'bistro' },
+  },
 };
 
 // ------------------------------------------------------------------ pomocnicze
@@ -152,6 +192,7 @@ const dims = (k) => findTemplate(k) || { w: 0, d: 0 };
 const PAINT_MAT = {
   paint_graphite: 'graphite', paint_black: 'black', paint_navy: 'navy', paint_green: 'green_dark', paint_sage: 'sage', paint_terracotta: 'terracotta',
   paint_beige: 'beige', paint_greige: 'greige', paint_taupe: 'taupe', paint_mocha: 'taupe', paint_grey: 'grey', paint_light_grey: 'light_grey', paint_warm: 'cream', paint_white: 'white',
+  paint_blue: 'blue', paint_olive: 'olive', paint_blush: 'blush', paint_ochre: 'ochre',
 };
 function lum(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -335,9 +376,305 @@ function tv45(P, m, y, { tv = 'tv65w', rtvW = 180 } = {}) {
   return out;
 }
 
+// ---- wspólne fragmenty: Wylosowane (~42 m²)
+// Układ: salon x 0–392 × y 0–412 (balkon i okno u góry), aneks we wnęce x 0–228 × y 427–661,
+// przedpokój x 241–432 × y 427–661, sypialnia x 404–666 × y 0–412, łazienka x 447–666 × y 427–661.
+const hoodMat = (m) => (m.upper === 'white' || m.upper === 'white_gloss' ? 'white' : 'black');
+const rtvKey = (m) => ({ walnut: 'rtv200w', black: 'rtv180b' }[m.wood] || 'rtv200');
+function fridgeW(m, x, y, rot) {
+  return m.fridge === 'ktallfridge'
+    ? I('ktallfridge', x, y, rot, { mat: m.front, mat2: m.front, name: 'Lodówka w zabudowie' })
+    : I('fridge', x, y, rot, { mat: m.fridge === 'fridge_b' ? 'black' : 'steel' });
+}
+const fridgeD = (m) => (m.fridge === 'ktallfridge' ? 60 : 65);
+// ciąg przy lewej ścianie (fronty na wschód): szafka 48 | kuchenka (stała) | zmywarka | zlewozmywak (stały)
+function kitchenW(m, { fridge = 'stub', open = false } = {}) {
+  const out = [
+    I('kb40', 30, 452, 270, { w: 48, mat: m.front, mat2: m.top, name: 'Szafka dolna 48' }),
+    I('kbdw', 30, 558.5, 270, { mat: m.front, mat2: m.top }),
+    I('kw60', 17.5, 452, 270, { w: 48, mat: m.upper, name: 'Szafka górna 48' }),
+    I('hood', 25, 506, 270, { mat: hoodMat(m) }),
+    open ? I('kwopen', 15, 558.5, 270, { w: 45, mat: m.wood }) : I('kw40', 17.5, 558.5, 270, { w: 45, mat: m.upper, name: 'Szafka górna 45' }),
+    I('kw80', 17.5, 621, 270, { mat: m.upper }),
+  ];
+  // lodówka w narożniku przy ściance (tak jak na rzucie dewelopera)
+  if (fridge === 'stub') out.push(fridgeW(m, 198, 427 + fridgeD(m) / 2, 0));
+  return out;
+}
+// kuchnia w L: dodatkowy ciąg pod ścianą od korytarza (fronty na północ); 3 cm zapasu przy ściance
+function kitchenLW(m) {
+  return [
+    I('kb60', 90, 631, 180, { mat: m.front, mat2: m.top }),
+    I('kb60', 150, 631, 180, { mat: m.front, mat2: m.top }),
+    I('kb40', 202.5, 631, 180, { w: 45, mat: m.front, mat2: m.top, name: 'Szafka dolna 45' }),
+    I('kw60', 90, 643.5, 180, { mat: m.upper }),
+    I('kw60', 150, 643.5, 180, { mat: m.upper }),
+    I('kw40', 202.5, 643.5, 180, { w: 45, mat: m.upper, name: 'Szafka górna 45' }),
+  ];
+}
+// słupki przy ściance od przedpokoju (fronty na zachód): lodówka, piekarnik, szafka
+function kitchenColsW(m) {
+  return [
+    fridgeW(m, 228 - fridgeD(m) / 2, 457, 90),
+    I('ktall', 198, 517, 90, { mat: m.front }),
+    I('kb40', 198, 574, 90, { w: 54, mat: m.front, mat2: m.top, name: 'Szafka dolna 54' }),
+    I('kw60', 210.5, 574, 90, { w: 54, mat: m.upper, name: 'Szafka górna 54' }),
+  ];
+}
+// TV na ścianie z sąsiadem (lewa ściana salonu, ekran na wschód)
+function tvWestW(P, m, y, { tv = 'tv65w', rtvW = 180, panelW = 200 } = {}) {
+  const out = [];
+  if (P.tvWall) out.push(...panelAt(P.tvWall, 0, y, 270, panelW, { led: true }));
+  out.push(atWall(rtvKey(m), 3.5, y, 270, { w: rtvW, mat: m.wood, mat2: m.rtv2 }));
+  out.push(atWall(tv, 3.5, y, 270));
+  return out;
+}
+// okrągły stół przy lewej ścianie (jak na rzucie): krzesła od północy, południa i wschodu
+function diningRoundW(m, { k = 'table_r100', cx = 58, cy = 327 } = {}) {
+  const c = dims(m.chair);
+  const off = Math.max(dims(k).w / 2 + 6, (c.w + c.d) / 2 + 1); // krzesła nie zahaczają o siebie narożnikami
+  return [
+    I(m.pendant, cx, cy, 0),
+    I(k, cx, cy, 0, { mat: m.wood, mat2: m.metal }),
+    I(m.chair, cx, cy - off, 0),
+    I(m.chair, cx, cy + off, 180),
+    I(m.chair, cx + off, cy, 90),
+  ];
+}
+function hallW(m, { shallow = false } = {}) {
+  if (shallow) {
+    return [
+      I('hallward40', 261, 540, 270, { w: 200, mat: m.ward, mat2: m.ward2, name: 'Szafa płytka 200×40' }),
+      I('coatrack', 304, 638, 0),
+      I('shoebench', 414.5, 466, 90, { w: 74, mat: m.wood, mat2: m.ward2, name: 'Szafka na buty z siedziskiem 74' }),
+      I('hallmirror', 430.5, 466, 90, { elev: 60, mat: m.metal === 'gold' ? 'gold' : 'black' }),
+    ];
+  }
+  return [
+    I('hallward', 271, 544, 270, { w: 224, mat: m.ward, mat2: m.ward2, name: 'Szafa przesuwna z lustrem 224×60' }),
+    I('shoecab', 417, 466, 90, { w: 74, mat: m.ward, name: 'Szafka na buty 74×30' }),
+    I('bmirror_r', 430.5, 466, 90, { elev: 125, name: 'Lustro okrągłe Ø60' }),
+  ];
+}
+const mirrorOver = (m) =>
+  m.mirror === 'mirror_r80' ? { w: 60, h: 60, elev: 115, name: 'Lustro okrągłe Ø60' } : m.mirror === 'bmirror_led' ? { w: 60, name: 'Lustro LED 60×70' } : {};
+// łazienka z wanną (pralka w rogu przy drzwiach) albo z prysznicem (słupek pralka + suszarka)
+function bathW(m, { shower = false } = {}) {
+  const out = [
+    I(m.mirror, 562, 659.5, 180, mirrorOver(m)),
+    I('rad', 451, 625, 270),
+    I('rug_bath', 540, shower ? 585 : 560, 0),
+  ];
+  if (shower) {
+    out.push(I('washcol', 633.5, 628.5, 180, { mat: 'white', mat2: 'white', name: 'Słupek pralka + suszarka 65' }));
+    out.push(I('bcol', 465, 442, 0, { mat: m.ward2 === 'white' ? 'white' : m.wood, name: 'Słupek łazienkowy 35' }));
+  } else out.push(I('washer', 477, 458, 0));
+  return out;
+}
+// łóżko zagłówkiem do ściany z sąsiadem (prawa ściana sypialni) + szafki nocne
+function bedEastW(m, { bedK = 'bed160', cy = 136, nights = 'both' } = {}) {
+  const t = dims(bedK);
+  const out = [I(bedK, 666 - t.d / 2, cy, 90, { mat: m.bed, mat2: m.linen })];
+  const off = t.w / 2 + 23.5;
+  if (nights !== 'none') out.push(I('night', 644, cy - off, 90, { mat: m.night[0], mat2: m.night[1] }));
+  if (nights === 'both') out.push(I('night', 644, cy + off, 90, { mat: m.night[0], mat2: m.night[1] }));
+  out.push(atWall('walllamp_b', 666, cy - off, 90, { elev: 120 }), atWall('walllamp_b', 666, cy + off, 90, { elev: 120 }));
+  return out;
+}
+// szafa przy ścianie łazienki (od strony sypialni)
+const wardBathW = (m, k = 'ward250s', x = 535) => I(k, x, 412 - dims(k).d / 2, 180, { mat: m.ward, mat2: m.ward2 });
+function balconyW(m) {
+  if (m.balc === 'lounge') {
+    return [
+      I('balc_rug', 205, -140, 0, { w: 180, d: 110 }),
+      I('balc_bench', 205, -205, 0, { mat: m.wood === 'walnut' ? 'walnut' : 'oak_natural' }),
+      I('balc_chair_r', 297, -140, 90),
+      I('balc_table', 205, -130, 0, { w: 50, d: 50 }),
+      I('balc_planter', 66, -213, 0, { w: 60, name: 'Donica 60' }),
+    ];
+  }
+  return [
+    I('balc_table', 215, -145, 0),
+    I('balc_chair', 170, -145, 270),
+    I('balc_chair', 260, -145, 90),
+    I('balc_planter', 80, -213, 0),
+    I('balc_planter', 296, -213, 0, { w: 60, name: 'Donica 60' }),
+  ];
+}
+const curtainsW = (m) => [
+  I(curtainK(m), 173, 7, 0, { w: 210, ...OPEN }),
+  I(curtainK(m), 506, 7, 0, { w: 150, ...OPEN }),
+];
+
 // ------------------------------------------------------------------ plany
 // faces: role ścian akcentowych → klucz lica (całe lico dostaje wykończenie z palety)
+// bath: 'shower' – aranżacja z prysznicem zamiast wanny
 export const PLANS = {
+  // ---------------- Wylosowane (~42 m²)
+  wyl_dev: {
+    layoutId: 'wyl',
+    n: 'Jak na rzucie: sofa + stół okrągły',
+    d: 'Tak jak u dewelopera: sofa 3-os. pod ścianą sypialni, TV na ścianie naprzeciwko, okrągły stół przy aneksie, lodówka przy ściance; łóżko 160 zagłówkiem do ściany, szafa 250 przy łazience, wanna.',
+    faces: { sofa: 'bedW:W:living', bed: 'east:W:bed' },
+    build: (P, m) => [
+      I('rug160', 225, 138, 90, rugO(m)),
+      I('sofa3', 344.5, 138, 90, { w: 200, mat: m.sofa, mat2: m.leg, name: 'Sofa 3-os. 200' }),
+      I('coffee_oak', 230, 138, 90, { w: 110, ...coffeeRect(m) }),
+      ...tvWestW(P, m, 138),
+      I(m.lamp, 24, 20, 0),
+      ...diningRoundW(m),
+      ...curtainsW(m),
+      ...kitchenW(m),
+      ...hallW(m),
+      ...bedEastW(m),
+      wardBathW(m),
+      I('rug_stripe', 522, 136, 90, { w: 200, d: 140, mat: m.rug[0], mat2: m.rug[1] }),
+      ...bathW(m),
+      ...balconyW(m),
+    ],
+  },
+  wyl_corner: {
+    layoutId: 'wyl',
+    n: 'Narożnik przy oknie + kuchnia w L',
+    d: 'Narożnik z szezlongiem przy oknie, stolik w jego zatoce, TV naprzeciwko; kuchnia w L z dodatkowym blatem pod ścianą korytarza i półką otwartą; łóżko 180, szafa 250, wanna.',
+    faces: { sofa: 'bedW:W:living', bed: 'east:W:bed' },
+    build: (P, m) => [
+      I('rug200', 245, 160, 90, { w: 240, d: 180, ...rugO(m) }),
+      I('corner_chaise', 314.5, 122, 90, { w: 235, d: 155, mat: m.sofa, mat2: m.leg, name: 'Narożnik z szezlongiem 235×155', params: { shape: 'L', side: 'L', md: 92, cw: 88 } }),
+      I('coffee_round', 255, 168, 0, { mat: m.wood, mat2: m.metal }),
+      ...tvWestW(P, m, 160, { rtvW: 160 }),
+      I(m.lamp, 24, 20, 0),
+      ...diningRoundW(m, { cy: 332 }),
+      ...curtainsW(m),
+      ...kitchenW(m, { open: true }),
+      ...kitchenLW(m),
+      ...hallW(m),
+      ...bedEastW(m, { bedK: 'bed180', cy: 146 }),
+      wardBathW(m),
+      I('rug_r160', 530, 146, 0, { w: 140, d: 140, mat: m.rug[0], mat2: m.rug[1], name: 'Dywan okrągły Ø140' }),
+      ...bathW(m),
+      ...balconyW(m),
+    ],
+  },
+  wyl_island: {
+    layoutId: 'wyl',
+    n: 'Wyspa z hokerami + kuchnia ze słupkami',
+    d: 'Zamiast stołu wyspa 120×60 z dwoma hokerami przed aneksem; w aneksie blat pod ścianą i słupki (lodówka, piekarnik) naprzeciwko; szafa płytka w przedpokoju; prysznic zamiast wanny i słupek na pralkę z suszarką.',
+    bath: 'shower',
+    faces: { sofa: 'bedW:W:living', bed: 'east:W:bed' },
+    build: (P, m) => [
+      I('rug160', 225, 138, 90, rugO(m)),
+      I('sofa3', 344.5, 138, 90, { w: 200, mat: m.sofa, mat2: m.leg, name: 'Sofa 3-os. 200' }),
+      I('coffee_round', 225, 138, 0, { mat: m.wood, mat2: m.metal }),
+      ...tvWestW(P, m, 138),
+      I(m.lamp, 24, 20, 0),
+      I('island', 110, 302, 0, { mat: m.front, mat2: m.top, name: 'Wyspa 120×60' }),
+      I('stool_bar', 80, 251, 0, { mat: m.wood, mat2: m.metal === 'gold' ? 'gold' : 'black' }),
+      I('stool_bar', 140, 251, 0, { mat: m.wood, mat2: m.metal === 'gold' ? 'gold' : 'black' }),
+      I(m.pendant, 80, 302, 0),
+      I(m.pendant, 140, 302, 0),
+      ...curtainsW(m),
+      ...kitchenW(m, { fridge: 'none' }),
+      ...kitchenColsW(m),
+      ...hallW(m, { shallow: true }),
+      ...bedEastW(m),
+      wardBathW(m, 'ward200w', 566),
+      I('plant_l', 432, 384, 0, { w: 50, d: 50 }),
+      I('rug_stripe', 522, 136, 90, { w: 200, d: 140, mat: m.rug[0], mat2: m.rug[1] }),
+      ...bathW(m, { shower: true }),
+      ...balconyW(m),
+    ],
+  },
+  wyl_office: {
+    layoutId: 'wyl',
+    n: 'Praca zdalna – biurko pod oknem sypialni',
+    d: 'W sypialni łóżko 140 zagłówkiem do ściany łazienki, biurko pod oknem i szafa przy ścianie; w salonie rozkładana sofa dla gości i stół Ø90; prysznic.',
+    bath: 'shower',
+    faces: { sofa: 'bedW:W:living', bed: 'bathN:N:bed' },
+    build: (P, m) => [
+      I('rug160', 225, 138, 90, { w: 200, d: 150, ...rugO(m) }),
+      I('sofa_bed', 342, 138, 90, { mat: m.sofa, mat2: m.leg }),
+      I('coffee_oak', 222, 138, 90, { w: 100, d: 55, ...coffeeRect(m) }),
+      ...tvWestW(P, m, 138, { tv: 'tv55w', rtvW: 160 }),
+      I(m.lamp, 24, 20, 0),
+      ...diningRoundW(m, { k: 'table_r90w', cy: 330 }),
+      ...curtainsW(m),
+      ...kitchenW(m, { open: true }),
+      ...hallW(m),
+      ...(P.bedWall ? [] : [I('uph_panel', 564, 409.5, 180, { w: 180, mat: m.bed, name: 'Panel tapicerowany za łóżkiem 180' })]),
+      I('bed140', 564, 306, 180, { mat: m.bed, mat2: m.linen }),
+      I('night', 464.5, 390, 180, { mat: m.night[0], mat2: m.night[1] }),
+      atWall('walllamp_b', 464.5, 412, 180, { elev: 120 }),
+      atWall('walllamp_b', 653, 412, 180, { elev: 120 }),
+      I('ward180b', 635, 95, 90, { mat: m.ward, mat2: m.ward2, name: 'Szafa przesuwna 180' }),
+      I('desk120', 506, 30, 0, { mat: m.wood, mat2: m.metal }),
+      I('officechair', 506, 92, 180),
+      I('rug_stripe', 564, 200, 0, { w: 200, d: 140, mat: m.rug[0], mat2: m.rug[1] }),
+      ...bathW(m, { shower: true }),
+      ...balconyW(m),
+    ],
+  },
+  wyl_bar: {
+    layoutId: 'wyl',
+    n: 'Barek w aneksie + kącik do pracy',
+    d: 'Blat barowy z hokerami w aneksie (obok lodówka w zabudowie), w salonie biurko z półką zamiast stołu; łóżko 140 zagłówkiem do ściany salonu, TV na ścianie naprzeciw łóżka, szafa 230; wanna.',
+    faces: { sofa: 'bedW:W:living', bed: 'bedW:E:bed' },
+    build: (P, m) => [
+      I('rug160', 225, 138, 90, rugO(m)),
+      I('sofa3', 344.5, 138, 90, { w: 200, mat: m.sofa, mat2: m.leg, name: 'Sofa 3-os. 200' }),
+      I('coffee_oak', 230, 138, 90, { w: 110, ...coffeeRect(m) }),
+      ...tvWestW(P, m, 138),
+      I(m.lamp, 24, 20, 0),
+      I('desk120', 30, 330, 270, { mat: m.wood, mat2: m.metal }),
+      I('officechair', 92, 330, 90),
+      I('wallshelf', 11, 330, 270, { elev: 150, w: 110 }),
+      ...curtainsW(m),
+      ...kitchenW(m, { fridge: 'none' }),
+      fridgeW(m, 228 - fridgeD(m) / 2, 457, 90),
+      I('bar140', 208, 560, 90, { mat: m.top === 'marble_white' || m.top === 'travertine' || m.top === 'concrete' ? m.wood : m.top, mat2: m.metal === 'gold' ? 'gold' : 'metal_black', name: 'Blat barowy 140×40' }),
+      I('stool_bar', 166, 525, 0, { mat: m.wood, mat2: m.metal === 'gold' ? 'gold' : 'black' }),
+      I('stool_bar', 166, 595, 0, { mat: m.wood, mat2: m.metal === 'gold' ? 'gold' : 'black' }),
+      I(m.pendant, 200, 525, 0),
+      I(m.pendant, 200, 595, 0),
+      ...hallW(m, { shallow: true }),
+      I('bed140', 510, 121, 270, { mat: m.bed, mat2: m.linen }),
+      I('night_h', 422, 24, 270, { mat: m.night[0], mat2: m.night[1] }),
+      I('night_h', 422, 218, 270, { mat: m.night[0], mat2: m.night[1] }),
+      atWall('walllamp_b', 404, 24, 270, { elev: 120 }),
+      atWall('walllamp_b', 404, 218, 270, { elev: 120 }),
+      wardBathW(m, 'ward230oak', 546),
+      atWall('tv55w', 666, 121, 90),
+      I('rug_r160', 560, 270, 0, { w: 120, d: 120, mat: m.rug[0], mat2: m.rug[1], name: 'Dywan okrągły Ø120' }),
+      ...bathW(m),
+      ...balconyW(m),
+    ],
+  },
+  wyl_window: {
+    layoutId: 'wyl',
+    n: 'Sofa pod oknem + TV na ściance aneksu',
+    d: 'Sofa 2-os. pod oknem, TV na ściance między salonem a aneksem, fotel przy ścianie sypialni, okrągły stół przy aneksie; łóżko 160 z pojemnikiem, szafa 250; wanna.',
+    faces: { bed: 'east:W:bed' },
+    build: (P, m) => [
+      I('rug160', 255, 160, 0, rugO(m)),
+      I('sofa2', 260, 47, 0, { mat: m.sofa, mat2: m.leg }),
+      I('coffee_oak', 250, 165, 0, { w: 100, d: 55, ...coffeeRect(m) }),
+      atWall(m.arm, 392, 165, 90),
+      ...(P.tvWall ? panelAt(P.tvWall, 237, 412, 180, 140, { led: true }) : []),
+      atWall(rtvKey(m), 237, 408.5, 180, { w: 140, mat: m.wood, mat2: m.rtv2, name: 'Szafka RTV 140' }),
+      atWall('tv55w', 237, 408.5, 180),
+      I(m.lamp, 24, 20, 0),
+      ...diningRoundW(m, { cy: 300 }),
+      ...curtainsW(m),
+      ...kitchenW(m),
+      ...hallW(m),
+      ...bedEastW(m, { bedK: 'bed160b', cy: 136 }),
+      wardBathW(m),
+      I('rug_stripe', 522, 136, 90, { w: 200, d: 140, mat: m.rug[0], mat2: m.rug[1] }),
+      ...bathW(m),
+      ...balconyW(m),
+    ],
+  },
+  // ---------------- 39 m²
   m39_classic: {
     layoutId: 'm39',
     n: 'Sofa + stół 4-os.',
@@ -353,7 +690,7 @@ export const PLANS = {
       ...curtains39(m),
       I(m.pendant, 430, 290, 0),
       I('table120', 430, 290, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 400, 236, 180), I(m.chair, 460, 236, 180), I(m.chair, 400, 344, 0), I(m.chair, 460, 344, 0),
+      I(m.chair, 400, 236, 0), I(m.chair, 460, 236, 0), I(m.chair, 400, 344, 180), I(m.chair, 460, 344, 180),
       ...kitchen39(m),
       ...hall39(m),
       I('ward200s', 100, 258.5, 0, { mat: m.ward, mat2: m.ward2 }),
@@ -379,7 +716,7 @@ export const PLANS = {
       ...curtains39(m),
       I(m.pendant, 440, 290, 0),
       I('table_r100', 440, 290, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 440, 234, 180), I(m.chair, 440, 346, 0), I(m.chair, 384, 290, 270), I(m.chair, 496, 290, 90),
+      I(m.chair, 440, 234, 0), I(m.chair, 440, 346, 180), I(m.chair, 384, 290, 270), I(m.chair, 496, 290, 90),
       ...kitchen39(m),
       ...hall39(m),
       I('ward200s', 100, 258.5, 0, { mat: m.ward, mat2: m.ward2 }),
@@ -404,7 +741,7 @@ export const PLANS = {
       ...curtains39(m),
       I(m.pendant, 450, 300, 0),
       I('table140', 450, 300, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 415, 234, 180), I(m.chair, 485, 234, 180), I(m.chair, 415, 366, 0), I(m.chair, 485, 366, 0),
+      I(m.chair, 415, 234, 0), I(m.chair, 485, 234, 0), I(m.chair, 415, 366, 180), I(m.chair, 485, 366, 180),
       ...kitchen39(m),
       ...kitchenL39(m),
       ...hall39(m),
@@ -431,7 +768,7 @@ export const PLANS = {
       ...curtains39(m),
       I(m.pendant, 440, 290, 0),
       I('table_r100', 440, 290, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 440, 234, 180), I(m.chair, 440, 346, 0), I(m.chair, 384, 290, 270),
+      I(m.chair, 440, 234, 0), I(m.chair, 440, 346, 180), I(m.chair, 384, 290, 270),
       ...kitchen39(m),
       ...hall39(m),
       I('ward200s', 100, 258.5, 0, { mat: m.ward, mat2: m.ward2 }),
@@ -459,7 +796,7 @@ export const PLANS = {
       I(m.plant, 275, 325, 0),
       ...curtains45(m),
       I('table140', 175, 245, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 140, 191, 180), I(m.chair, 210, 191, 180), I(m.chair, 140, 299, 0), I(m.chair, 210, 299, 0),
+      I(m.chair, 140, 191, 0), I(m.chair, 210, 191, 0), I(m.chair, 140, 299, 180), I(m.chair, 210, 299, 180),
       I(m.pendant, 175, 245, 0),
       ...kitchen45(m),
       ...hall45(m),
@@ -489,7 +826,7 @@ export const PLANS = {
       I(m.lamp, 30, 315, 0),
       ...curtains45(m),
       I('table_r100', 150, 230, 0, { mat: m.wood, mat2: m.metal }),
-      I(m.chair, 150, 174, 180), I(m.chair, 150, 286, 0), I(m.chair, 94, 230, 270), I(m.chair, 206, 230, 90),
+      I(m.chair, 150, 174, 0), I(m.chair, 150, 286, 180), I(m.chair, 94, 230, 270), I(m.chair, 206, 230, 90),
       I(m.pendant, 150, 230, 0),
       ...kitchen45(m),
       ...hall45(m),
@@ -508,7 +845,16 @@ export const PLANS = {
 };
 
 // ------------------------------------------------------------------ aranżacje
+// Wylosowane: każdy układ mebli w każdej palecie; kolejność „po skosie”, żeby obok siebie
+// były różne układy w różnych kolorach.
+const WYL_PLANS = Object.keys(PLANS).filter((k) => PLANS[k].layoutId === 'wyl');
+const PAL_IDS = Object.keys(PALETTES);
+const WYL_COMBOS = [];
+for (let i = 0; i < PAL_IDS.length; i++) {
+  for (let j = 0; j < WYL_PLANS.length; j++) WYL_COMBOS.push([WYL_PLANS[j], PAL_IDS[(i + j * 3) % PAL_IDS.length]]);
+}
 const COMBOS = [
+  ...WYL_COMBOS,
   ['m39_classic', 'skandi'],
   ['m39_corner', 'warm'],
   ['m39_classic', 'graphite_oak'],
@@ -524,6 +870,11 @@ const COMBOS = [
   ['m39_lkitchen', 'mono'],
   ['m39_corner', 'dark'],
   ['m39_classic', 'loft'],
+  ['m39_classic', 'blue'],
+  ['m39_corner', 'olive'],
+  ['m39_lkitchen', 'blush'],
+  ['m39_office', 'ochre'],
+  ['m39_corner', 'taupe'],
   ['m45_classic', 'warm'],
   ['m45_corner', 'graphite_oak'],
   ['m45_classic', 'industrial'],
@@ -531,6 +882,11 @@ const COMBOS = [
   ['m45_classic', 'black_slats'],
   ['m45_corner', 'dark'],
   ['m45_corner', 'white'],
+  ['m45_classic', 'blue'],
+  ['m45_corner', 'olive'],
+  ['m45_classic', 'taupe'],
+  ['m45_corner', 'blush'],
+  ['m45_classic', 'ochre'],
 ];
 export const ARRANGEMENTS = COMBOS.map(([plan, pal]) => ({
   id: `${plan}__${pal}`,
@@ -572,6 +928,12 @@ const NICE = {
   wallshelf: (it) => `Półka wisząca ${it.w}`,
   floorlamp_arc: () => 'Lampa podłogowa łukowa',
   desk120: (it) => `Biurko ${it.w}×${it.d}`,
+  table_r90w: (it) => `Stół okrągły Ø${it.w}`,
+  rug160: (it) => `Dywan ${it.d}×${it.w}`,
+  rug200: (it) => `Dywan ${it.d}×${it.w}`,
+  ward200w: () => 'Szafa 200 (4 drzwi)',
+  ward230oak: () => 'Szafa przesuwna 230 do sufitu',
+  bed160b: () => 'Łóżko 160×200 z pojemnikiem',
 };
 
 export function buildArrangement(id) {
@@ -588,7 +950,7 @@ export function buildArrangement(id) {
     items,
     finishes,
     floors,
-    settings: { ...P.set },
+    settings: { ...P.set, ...(plan.bath ? { bath: plan.bath } : {}) },
     fixedMats: { kbase: [P.m.front, P.m.top] },
   };
 }
@@ -597,7 +959,9 @@ export function buildArrangement(id) {
 export function applyPalette(p, palId, { furniture = true } = {}) {
   const P = PALETTES[palId];
   const L = p.layout;
-  const planFaces = Object.values(PLANS).find((x) => x.layoutId === p.layoutId)?.faces || {};
+  // ściany akcentowe jak w planie, z którego powstał projekt (albo pierwszym planie tego mieszkania)
+  const own = p.arrangement && PLANS[String(p.arrangement).split('__')[0]];
+  const planFaces = (own && own.layoutId === p.layoutId ? own.faces : null) || Object.values(PLANS).find((x) => x.layoutId === p.layoutId)?.faces || {};
   const { finishes, floors } = paletteFinishes(L, P, planFaces);
   p.finishes = finishes;
   for (const r of L.rooms) if (floors[r.id]) r.floor = floors[r.id];
