@@ -64,7 +64,7 @@ export const TYPES = {
     label: 'Telewizor',
     slots: [['mat', 'Obudowa']],
     params: [
-      { k: 'inch', label: 'Przekątna', type: 'select', options: [[55, '55"'], [65, '65"'], [75, '75"'], [85, '85"']] },
+      { k: 'inch', label: 'Przekątna', type: 'select', options: [[55, '55"'], [65, '65"'], [75, '75"'], [77, '77"'], [83, '83"'], [85, '85"']] },
       yesNo('stand', 'Na nóżkach (nie na ścianie)'),
       yesNo('on', 'Włączony'),
     ],
@@ -141,9 +141,6 @@ export const TYPES = {
   floorzone: { label: 'Strefa podłogi', slots: [], params: [{ k: 'floor', label: 'Podłoga', type: 'floor' }], layer: 'rug' },
 };
 
-// Skróty materiałów
-const fab = 'fab_grey';
-
 export const CATALOG = [
   // ---------------- Salon ----------------
   { k: 'sofa3', cat: 'salon', n: 'Sofa 3-osobowa', t: 'sofa', w: 220, d: 95, h: 85, mat: 'fab_grey', mat2: 'metal_black', p: { seats: 3, arms: true } },
@@ -211,10 +208,10 @@ export const CATALOG = [
   { k: 'ward100', cat: 'sypialnia', n: 'Szafa 2-drzwiowa 100', t: 'wardrobe', w: 100, d: 60, h: 220, mat: 'white', mat2: 'white', p: { doors: 2 } },
   { k: 'ward150', cat: 'sypialnia', n: 'Szafa 3-drzwiowa 150', t: 'wardrobe', w: 150, d: 60, h: 220, mat: 'white', mat2: 'oak_artisan', p: { doors: 3 } },
   { k: 'ward200s', cat: 'sypialnia', n: 'Szafa przesuwna 200', t: 'wardrobe', w: 200, d: 65, h: 240, mat: 'white', mat2: 'black', p: { doors: 2, sliding: true } },
-  { k: 'ward250s', cat: 'sypialnia', n: 'Szafa przesuwna 250 do sufitu', t: 'wardrobe', w: 250, d: 65, h: 263, mat: 'white', mat2: 'white', p: { doors: 3, sliding: true, mirror: true } },
+  { k: 'ward250s', cat: 'sypialnia', n: 'Szafa przesuwna 250 do sufitu', t: 'wardrobe', w: 250, d: 65, h: 252, mat: 'white', mat2: 'white', p: { doors: 3, sliding: true, mirror: true } },
   { k: 'ward180b', cat: 'sypialnia', n: 'Szafa przesuwna 180 czarna', t: 'wardrobe', w: 180, d: 62, h: 240, mat: 'black', mat2: 'black', p: { doors: 2, sliding: true } },
   { k: 'ward200w', cat: 'sypialnia', n: 'Szafa 200 orzech (4 drzwi)', t: 'wardrobe', w: 200, d: 60, h: 240, mat: 'white', mat2: 'walnut', p: { doors: 4 } },
-  { k: 'ward230oak', cat: 'sypialnia', n: 'Szafa przesuwna 230 dąb bielony', t: 'wardrobe', w: 230, d: 65, h: 263, mat: 'white', mat2: 'oak_white', p: { doors: 3, sliding: true } },
+  { k: 'ward230oak', cat: 'sypialnia', n: 'Szafa przesuwna 230 dąb bielony', t: 'wardrobe', w: 230, d: 65, h: 252, mat: 'white', mat2: 'oak_white', p: { doors: 3, sliding: true } },
   { k: 'dresser120', cat: 'sypialnia', n: 'Komoda 120×45', t: 'dresser', w: 120, d: 45, h: 85, mat: 'white', mat2: 'white', p: { cols: 2, rows: 3, legs: true } },
   { k: 'vanity', cat: 'sypialnia', n: 'Toaletka / konsola 100', t: 'desk', w: 100, d: 45, h: 76, mat: 'oak_artisan', mat2: 'metal_black' },
 
@@ -284,7 +281,7 @@ export const CATALOG = [
   { k: 'hallbench', cat: 'przedpokoj', n: 'Ławka 80 z siedziskiem', t: 'bench', w: 80, d: 35, h: 45, mat: 'fab_graphite', mat2: 'metal_black' },
   { k: 'hallmirror', cat: 'przedpokoj', n: 'Lustro wiszące 50×150', t: 'mirror', w: 50, d: 3, h: 150, elev: 40, mat: 'black', p: {} },
   { k: 'coatrack', cat: 'przedpokoj', n: 'Wieszak stojący', t: 'coatrack', w: 45, d: 45, h: 175, mat: 'black' },
-  { k: 'hallpanel', cat: 'przedpokoj', n: 'Panel z lameli przy wejściu 100', t: 'wallpanel', w: 100, d: 3, h: 265, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'hallpanel', cat: 'przedpokoj', n: 'Panel z lameli przy wejściu 100', t: 'wallpanel', w: 100, d: 3, h: 254, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
   { k: 'shoebench', cat: 'przedpokoj', n: 'Szafka na buty z siedziskiem 100', t: 'shoecab', w: 100, d: 35, h: 48, mat: 'oak_artisan', mat2: 'white' },
 
   // ---------------- Dywany ----------------
@@ -308,35 +305,35 @@ export const CATALOG = [
   { k: 'picture', cat: 'dekor', n: 'Obraz 70×100', t: 'picture', w: 70, d: 3, h: 100, elev: 120, mat: 'black', p: { art: 0 } },
   { k: 'picture2', cat: 'dekor', n: 'Plakat 50×70 w ramie dąb', t: 'picture', w: 50, d: 3, h: 70, elev: 135, mat: 'oak_artisan', p: { art: 1 } },
   { k: 'mirror', cat: 'dekor', n: 'Lustro podłogowe 60×170', t: 'mirror', w: 60, d: 4, h: 170, elev: 0, mat: 'black', p: {} },
-  { k: 'curtain', cat: 'dekor', n: 'Zasłona 150 (do sufitu)', t: 'curtain', w: 150, d: 12, h: 260, elev: 3, mat: 'linen_white', p: { rail: true } },
-  { k: 'curtain_g', cat: 'dekor', n: 'Zasłona 150 grafitowa', t: 'curtain', w: 150, d: 12, h: 260, elev: 3, mat: 'fab_graphite', p: { rail: true } },
-  { k: 'curtain_b', cat: 'dekor', n: 'Zasłona 150 beżowa', t: 'curtain', w: 150, d: 12, h: 260, elev: 3, mat: 'fab_beige', p: { rail: true } },
+  { k: 'curtain', cat: 'dekor', n: 'Zasłona 150 (do sufitu)', t: 'curtain', w: 150, d: 12, h: 250, elev: 3, mat: 'linen_white', p: { rail: true } },
+  { k: 'curtain_g', cat: 'dekor', n: 'Zasłona 150 grafitowa', t: 'curtain', w: 150, d: 12, h: 250, elev: 3, mat: 'fab_graphite', p: { rail: true } },
+  { k: 'curtain_b', cat: 'dekor', n: 'Zasłona 150 beżowa', t: 'curtain', w: 150, d: 12, h: 250, elev: 3, mat: 'fab_beige', p: { rail: true } },
   { k: 'blind', cat: 'dekor', n: 'Roleta / plisa 120 (na okno)', t: 'blind', w: 125, d: 4, h: 150, elev: 85, mat: 'linen_white', p: {} },
   { k: 'walllamp', cat: 'dekor', n: 'Kinkiet czarny', t: 'walllamp', w: 18, d: 20, h: 25, elev: 150, mat: 'white', mat2: 'metal_black' },
   { k: 'walllamp_b', cat: 'dekor', n: 'Kinkiet mosiężny (przy łóżku)', t: 'walllamp', w: 15, d: 22, h: 22, elev: 110, mat: 'cream', mat2: 'gold' },
-  { k: 'track', cat: 'dekor', n: 'Szynoprzewód 150 + 4 reflektory', t: 'tracklight', w: 150, d: 6, h: 18, elev: 247, mat: 'black', p: { spots: 4 } },
+  { k: 'track', cat: 'dekor', n: 'Szynoprzewód 150 + 4 reflektory', t: 'tracklight', w: 150, d: 6, h: 18, elev: 236, mat: 'black', p: { spots: 4 } },
   { k: 'pendant_brass', cat: 'dekor', n: 'Lampa wisząca mosiądz Ø35', t: 'pendant', w: 35, d: 35, h: 28, elev: 180, mat: 'gold' },
   { k: 'plant_tall', cat: 'dekor', n: 'Roślina wysoka (strelicja)', t: 'plant', w: 70, d: 70, h: 190, mat: 'terracotta' },
   { k: 'picture3', cat: 'dekor', n: 'Grafika ciemna 60×90', t: 'picture', w: 60, d: 3, h: 90, elev: 125, mat: 'oak_natural', p: { art: 2 } },
   { k: 'mirror_r80', cat: 'dekor', n: 'Lustro okrągłe Ø80 mosiądz', t: 'mirror', w: 80, d: 3, h: 80, elev: 110, mat: 'gold', p: { round: true } },
 
   // ---------------- Lamele i beton ----------------
-  { k: 'slats_oak', cat: 'sciany', n: 'Lamele dąb artisan 120 cm', t: 'wallpanel', w: 120, d: 3, h: 265, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
-  { k: 'slats_black', cat: 'sciany', n: 'Lamele czarne 120 cm', t: 'wallpanel', w: 120, d: 3, h: 265, mat: 'black', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
-  { k: 'slats_oak_led', cat: 'sciany', n: 'Lamele dąb za TV z LED 200', t: 'wallpanel', w: 200, d: 3, h: 265, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5, led: true } },
-  { k: 'slats_grey', cat: 'sciany', n: 'Lamele grafitowe 80 cm', t: 'wallpanel', w: 80, d: 3, h: 265, mat: 'graphite', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 2 } },
-  { k: 'concrete_p', cat: 'sciany', n: 'Panel beton dekoracyjny 120', t: 'wallpanel', w: 120, d: 2, h: 265, mat: 'concrete', mat2: 'concrete', p: { style: 'flat' } },
-  { k: 'concrete_p240', cat: 'sciany', n: 'Ściana beton dekoracyjny 240', t: 'wallpanel', w: 240, d: 2, h: 265, mat: 'concrete', mat2: 'concrete', p: { style: 'flat' } },
-  { k: 'marble_p', cat: 'sciany', n: 'Panel spiek marmur 120', t: 'wallpanel', w: 120, d: 2, h: 265, mat: 'marble_white', mat2: 'marble_white', p: { style: 'flat' } },
-  { k: 'stone_p', cat: 'sciany', n: 'Panel spiek czarny 120', t: 'wallpanel', w: 120, d: 2, h: 265, mat: 'stone_black', mat2: 'stone_black', p: { style: 'flat' } },
-  { k: 'panel_paint', cat: 'sciany', n: 'Pas farby grafit (akcent) 100', t: 'wallpanel', w: 100, d: 0.5, h: 265, mat: 'graphite', mat2: 'graphite', p: { style: 'flat' } },
-  { k: 'slats_walnut', cat: 'sciany', n: 'Lamele orzech 120 cm', t: 'wallpanel', w: 120, d: 3, h: 265, mat: 'walnut', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
-  { k: 'slats_white', cat: 'sciany', n: 'Lamele białe 120 cm', t: 'wallpanel', w: 120, d: 3, h: 265, mat: 'white', mat2: 'white', p: { style: 'slats', slatW: 3, gap: 1.5 } },
-  { k: 'slats_woak', cat: 'sciany', n: 'Lamele dąb bielony 160 cm', t: 'wallpanel', w: 160, d: 3, h: 265, mat: 'oak_white', mat2: 'light_grey', p: { style: 'slats', slatW: 3, gap: 1.5 } },
-  { k: 'slats_divider', cat: 'sciany', n: 'Ścianka ażurowa z lameli 120 (wolnostojąca)', t: 'wallpanel', w: 120, d: 6, h: 265, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 4, back: false } },
-  { k: 'slats_divider_b', cat: 'sciany', n: 'Ścianka ażurowa czarna 90', t: 'wallpanel', w: 90, d: 6, h: 265, mat: 'black', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 4, back: false } },
-  { k: 'concrete_dark_p', cat: 'sciany', n: 'Panel beton ciemny 120', t: 'wallpanel', w: 120, d: 2, h: 265, mat: 'concrete_dark', mat2: 'concrete_dark', p: { style: 'flat' } },
-  { k: 'trav_p', cat: 'sciany', n: 'Panel spiek trawertyn 120', t: 'wallpanel', w: 120, d: 2, h: 265, mat: 'travertine', mat2: 'travertine', p: { style: 'flat' } },
+  { k: 'slats_oak', cat: 'sciany', n: 'Lamele dąb artisan 120 cm', t: 'wallpanel', w: 120, d: 3, h: 254, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'slats_black', cat: 'sciany', n: 'Lamele czarne 120 cm', t: 'wallpanel', w: 120, d: 3, h: 254, mat: 'black', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'slats_oak_led', cat: 'sciany', n: 'Lamele dąb za TV z LED 200', t: 'wallpanel', w: 200, d: 3, h: 254, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5, led: true } },
+  { k: 'slats_grey', cat: 'sciany', n: 'Lamele grafitowe 80 cm', t: 'wallpanel', w: 80, d: 3, h: 254, mat: 'graphite', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 2 } },
+  { k: 'concrete_p', cat: 'sciany', n: 'Panel beton dekoracyjny 120', t: 'wallpanel', w: 120, d: 2, h: 254, mat: 'concrete', mat2: 'concrete', p: { style: 'flat' } },
+  { k: 'concrete_p240', cat: 'sciany', n: 'Ściana beton dekoracyjny 240', t: 'wallpanel', w: 240, d: 2, h: 254, mat: 'concrete', mat2: 'concrete', p: { style: 'flat' } },
+  { k: 'marble_p', cat: 'sciany', n: 'Panel spiek marmur 120', t: 'wallpanel', w: 120, d: 2, h: 254, mat: 'marble_white', mat2: 'marble_white', p: { style: 'flat' } },
+  { k: 'stone_p', cat: 'sciany', n: 'Panel spiek czarny 120', t: 'wallpanel', w: 120, d: 2, h: 254, mat: 'stone_black', mat2: 'stone_black', p: { style: 'flat' } },
+  { k: 'panel_paint', cat: 'sciany', n: 'Pas farby grafit (akcent) 100', t: 'wallpanel', w: 100, d: 0.5, h: 254, mat: 'graphite', mat2: 'graphite', p: { style: 'flat' } },
+  { k: 'slats_walnut', cat: 'sciany', n: 'Lamele orzech 120 cm', t: 'wallpanel', w: 120, d: 3, h: 254, mat: 'walnut', mat2: 'black', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'slats_white', cat: 'sciany', n: 'Lamele białe 120 cm', t: 'wallpanel', w: 120, d: 3, h: 254, mat: 'white', mat2: 'white', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'slats_woak', cat: 'sciany', n: 'Lamele dąb bielony 160 cm', t: 'wallpanel', w: 160, d: 3, h: 254, mat: 'oak_white', mat2: 'light_grey', p: { style: 'slats', slatW: 3, gap: 1.5 } },
+  { k: 'slats_divider', cat: 'sciany', n: 'Ścianka ażurowa z lameli 120 (wolnostojąca)', t: 'wallpanel', w: 120, d: 6, h: 254, mat: 'oak_artisan', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 4, back: false } },
+  { k: 'slats_divider_b', cat: 'sciany', n: 'Ścianka ażurowa czarna 90', t: 'wallpanel', w: 90, d: 6, h: 254, mat: 'black', mat2: 'black', p: { style: 'slats', slatW: 4, gap: 4, back: false } },
+  { k: 'concrete_dark_p', cat: 'sciany', n: 'Panel beton ciemny 120', t: 'wallpanel', w: 120, d: 2, h: 254, mat: 'concrete_dark', mat2: 'concrete_dark', p: { style: 'flat' } },
+  { k: 'trav_p', cat: 'sciany', n: 'Panel spiek trawertyn 120', t: 'wallpanel', w: 120, d: 2, h: 254, mat: 'travertine', mat2: 'travertine', p: { style: 'flat' } },
   { k: 'uph_panel', cat: 'sciany', n: 'Panel tapicerowany za łóżkiem 200×120', t: 'wallpanel', w: 200, d: 5, h: 120, elev: 40, mat: 'fab_beige', mat2: 'fab_beige', p: { style: 'uph', slatW: 25 } },
   { k: 'uph_panel_g', cat: 'sciany', n: 'Panel tapicerowany grafit 180×110', t: 'wallpanel', w: 180, d: 5, h: 110, elev: 45, mat: 'velvet_grey', mat2: 'velvet_grey', p: { style: 'uph', slatW: 30 } },
 
@@ -354,7 +351,7 @@ export const CATALOG = [
   { k: 'box', cat: 'inne', n: 'Prostokąt (własny)', t: 'box', w: 100, d: 50, h: 75, mat: 'light_grey' },
   { k: 'boxtall', cat: 'inne', n: 'Prostokąt wysoki (własny)', t: 'box', w: 60, d: 60, h: 200, mat: 'white' },
   { k: 'cyl', cat: 'inne', n: 'Okrąg (własny)', t: 'cylinder', w: 60, d: 60, h: 75, mat: 'grey' },
-  { k: 'partition', cat: 'inne', n: 'Ścianka / przegroda', t: 'partition', w: 120, d: 10, h: 265, mat: 'white' },
+  { k: 'partition', cat: 'inne', n: 'Ścianka / przegroda', t: 'partition', w: 120, d: 10, h: 254, mat: 'white' },
   { k: 'zone', cat: 'inne', n: 'Strefa podłogi (np. płytki)', t: 'floorzone', w: 200, d: 120, h: 0.3, p: { floor: 'tiles_light' } },
 ];
 

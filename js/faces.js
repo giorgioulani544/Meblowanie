@@ -2,7 +2,7 @@
 // Lico = fragment boku prostokąta ściany przylegający do jednego pomieszczenia
 // (lub do zewnątrz mieszkania), z listą otworów (okna/drzwi).
 
-import { wallIsHoriz, wallStart } from './layouts.js';
+import { wallIsHoriz, wallStart, WALL_HINTS } from './layouts.js';
 import { pointInPoly } from './util.js';
 
 export const OUTSIDE = '_out';
@@ -114,10 +114,14 @@ export function faceFinish(project, face) {
   return (project.finishes && project.finishes[face.key]) || defaultFinish(project.layout, face.room);
 }
 
-const SIDE_PL = { N: 'górna', S: 'dolna', E: 'prawa', W: 'lewa' };
+// Nazwa ściany z punktu widzenia pokoju: lico „N” (górny bok ściany) należy do ściany, która na rzucie jest na dole pokoju.
+const SIDE_PL = { N: 'dolna', S: 'górna', E: 'lewa', W: 'prawa' };
+const SIDE_OUT = { N: 'górna', S: 'dolna', E: 'prawa', W: 'lewa' };
 export function faceLabel(L, face) {
   const r = L.rooms.find((x) => x.id === face.room);
-  return `${r ? r.name : 'Zewnątrz'} – ściana ${SIDE_PL[face.side]} (${Math.round(face.u1 - face.u0)} cm)`;
+  const side = (r ? SIDE_PL : SIDE_OUT)[face.side];
+  const hint = WALL_HINTS[face.key];
+  return `${r ? r.name : 'Zewnątrz'} – ściana ${side}${hint ? ` (${hint})` : ''}, ${Math.round(face.u1 - face.u0)} cm`;
 }
 
 // Rozkład prostokąta lica [u0,u1]×[0,H] z otworami na prostokąty

@@ -38,13 +38,16 @@ async function main() {
   store.on('mode', () => plan.render());
   plan.onAfterDraw = () => ui.renderStatus();
   plan.onDropTemplate = (k, wx, wy) => ui.addTemplate(k, Math.round(wx), Math.round(wy));
-  plan.onDblClick = (it) => {
-    if (it && ui.view === '2d' && window.innerWidth >= 900) return;
-  };
+  plan.onPlaceElec = (type, pt) => ui.placeElec(type, pt);
   view3d.onPick = (hit) => {
     if (!hit) {
       store.select([]);
       store.selectOther(null);
+      return;
+    }
+    if (hit.elecId) {
+      if (store.mode !== 'install') ui.setTab('install');
+      store.selectOther('elec', hit.elecId);
       return;
     }
     if (store.mode === 'finish') {
@@ -61,7 +64,7 @@ async function main() {
   };
 
   ui.init();
-  const has = await store.init();
+  await store.init();
   // projekt udostępniony linkiem (#p=…)
   let shared = null;
   if (/[#&]p=/.test(location.hash)) {
@@ -75,16 +78,22 @@ async function main() {
     history.replaceState(null, '', location.pathname + location.search);
   }
   if (shared && confirm(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`)) {
-    await store.importProject(shared);
-    ui.toast('Dodano udostępniony projekt.');
-  } else if (!has) ui.showWelcome();
+    try {
+      await store.importProject(shared);
+      ui.toast('Dodano udostępniony projekt.');
+    } catch (e) {
+      alert(e.message === 'other-flat' ? 'Ten link prowadzi do projektu innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się otworzyć projektu z linku.');
+    }
+  }
+  if (!store.project) ui.showWelcome();
   if (db.isFallback) ui.toast('Uwaga: IndexedDB niedostępne – dane zapisują się w pamięci lokalnej przeglądarki.');
 
   // skróty klawiszowe
   window.addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     if (document.querySelector('.modal-bg')) {
-      if (e.key === 'Escape') document.querySelector('.modal-bg').remove();
+      const m = document.querySelector('.modal-bg');
+      if (e.key === 'Escape' && m.dataset.closable) m.remove();
       return;
     }
     if (!store.project) return;
@@ -108,12 +117,20 @@ async function main() {
       e.preventDefault();
       store.select(store.project.items.filter((i) => !i.fixed).map((i) => i.id));
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
-      if (store.deleteSelected()) e.preventDefault();
+      const el = store.other?.kind === 'elec' && store.elec(store.other.id);
+      if (el && el.custom) {
+        e.preventDefault();
+        store.change((p) => (p.layout.elec = p.layout.elec.filter((x) => x.id !== el.id)));
+        store.selectOther(null);
+      } else if (store.deleteSelected()) e.preventDefault();
     } else if (e.key === 'Escape') {
+      plan.placing = null;
+      ui.setHot(null);
       store.select([]);
       store.selectOther(null);
       plan.opts.measure = false;
       plan.measureLine = null;
+      ui.syncPlanToggles();
       plan.render();
     } else if (!ctrl && (k === 'r' || k === 'e' || k === 'q')) {
       const its = store.selectedItems().filter((i) => store.canMove(i));

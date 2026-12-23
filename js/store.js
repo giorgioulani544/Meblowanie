@@ -1,19 +1,20 @@
 // Stan aplikacji: bieżący projekt, zaznaczenie, historia (cofnij/ponów), autozapis w IndexedDB.
 
 import { db } from './db.js';
-import { freshLayout, LAYOUTS } from './layouts.js';
+import { freshLayout, LAYOUT_ID } from './layouts.js';
+import { moveItems } from './scale.js';
 import { uid, clone, debounce } from './util.js';
-import { sampleItems } from './samples.js';
 
 const listeners = new Map();
 const MAX_HISTORY = 150;
 
 export const store = {
   project: null,
-  projects: [],
+  projects: [], // projekty mieszkania 16
+  legacy: [], // projekty innych mieszkań z wcześniejszych wersji aplikacji (tylko do pobrania lub usunięcia)
   sel: [], // id zaznaczonych elementów
-  other: null, // { kind: 'wall'|'opening'|'face'|'room', id }
-  mode: 'furnish', // furnish | finish | layout
+  other: null, // { kind: 'wall'|'opening'|'face'|'room'|'elec', id }
+  mode: 'furnish', // furnish | finish | layout | install
   undoStack: [],
   redoStack: [],
   pending: null, // migawka przed rozpoczętą zmianą (przeciąganie)
@@ -36,8 +37,13 @@ export const store = {
   },
 
   // ---------------- projekty ----------------
+  async reload() {
+    const all = await db.allProjects();
+    this.projects = all.filter(isOurs);
+    this.legacy = all.filter((p) => !isOurs(p));
+  },
   async init() {
-    this.projects = await db.allProjects();
+    await this.reload();
     const last = await db.getKV('lastProject');
     const p = this.projects.find((x) => x.id === last) || this.projects[0];
     if (p) this.setProject(migrate(p));
@@ -54,50 +60,24 @@ export const store = {
     this.emit('selection');
     this.emit('projects');
   },
-  async createProject(layoutId, { name, sample = false, preset = null } = {}) {
-    const L = freshLayout(layoutId);
-    const count = this.projects.filter((x) => x.layoutId === layoutId).length;
+  // layout: wymiary przeniesione z innego projektu (np. poprawione po pomiarze); bez niego – z projektu dewelopera
+  async createProject({ name, preset = null, layout = null } = {}) {
+    const L = layout ? clone(layout) : freshLayout();
     const p = {
       id: uid('p'),
-      name: name || `${L.name} – wariant ${count + 1}`,
-      layoutId,
+      name: name || `Wariant ${this.projects.length + 1}`,
+      layoutId: LAYOUT_ID,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       layout: L,
       items: L.fixed.map((f) => ({ elev: 0, mat: 'white', mat2: 'white', params: {}, ...clone(f), fixed: true })),
+      extras: [],
       finishes: {},
       settings: defaultSettings(L),
     };
-    if (sample) {
-      const s = sampleItems(layoutId);
-      p.items.push(...s.items.map((it) => ({ ...it, id: uid('i') })));
-      Object.assign(p.finishes, s.finishes || {});
-      for (const [rid, fl] of Object.entries(s.floors || {})) {
-        const r = p.layout.rooms.find((x) => x.id === rid);
-        if (r) r.floor = fl;
-      }
-    }
-    if (preset) {
-      // gotowa aranżacja: meble, wykończenia ścian, podłogi, stolarka, kolory elementów stałych
-      p.items.push(...preset.items.map((it) => ({ ...clone(it), id: uid('i') })));
-      Object.assign(p.finishes, preset.finishes || {});
-      for (const [rid, fl] of Object.entries(preset.floors || {})) {
-        const r = p.layout.rooms.find((x) => x.id === rid);
-        if (r) r.floor = fl;
-      }
-      Object.assign(p.settings, preset.settings || {});
-      // aranżacja może zamienić wannę na prysznic (lub odwrotnie)
-      const alt = preset.settings && preset.settings.bath && L.bathAlt && L.bathAlt[preset.settings.bath];
-      const bathIt = p.items.find((i) => i.id === 'fx-bath');
-      if (alt && bathIt && bathIt.type !== alt.type) Object.assign(bathIt, clone(alt), { params: {}, mat: preset.settings.bath === 'shower' ? 'metal_black' : 'white' });
-      for (const it of p.items) {
-        const fm = it.fixed && preset.fixedMats && preset.fixedMats[it.type];
-        if (fm) [it.mat, it.mat2] = fm;
-      }
-      if (preset.id) p.arrangement = preset.id;
-    }
+    if (preset) applyPreset(p, preset);
     await db.putProject(p);
-    this.projects = await db.allProjects();
+    await this.reload();
     this.setProject(p);
     return p;
   },
@@ -108,7 +88,7 @@ export const store = {
   async deleteProject(id) {
     await db.deleteProject(id);
     for (const v of await db.versions(id)) await db.deleteVersion(v.id);
-    this.projects = await db.allProjects();
+    await this.reload();
     if (this.project && this.project.id === id) {
       const next = this.projects[0];
       if (next) this.setProject(migrate(next));
@@ -123,16 +103,17 @@ export const store = {
     p.name = this.project.name + ' (kopia)';
     p.createdAt = p.updatedAt = Date.now();
     await db.putProject(p);
-    this.projects = await db.allProjects();
+    await this.reload();
     this.setProject(p);
   },
   async importProject(obj) {
+    if (!isOurs(obj)) throw new Error('other-flat');
     const p = migrate(obj);
     p.id = uid('p');
     p.updatedAt = Date.now();
     p.name = (p.name || 'Import') + ' (import)';
     await db.putProject(p);
-    this.projects = await db.allProjects();
+    await this.reload();
     this.setProject(p);
   },
   rename(name) {
@@ -144,7 +125,7 @@ export const store = {
   // ---------------- zmiany i historia ----------------
   snapshot() {
     const p = this.project;
-    return JSON.stringify({ layout: p.layout, items: p.items, finishes: p.finishes, settings: p.settings });
+    return JSON.stringify({ layout: p.layout, items: p.items, extras: p.extras || [], finishes: p.finishes, settings: p.settings });
   },
   restore(snap) {
     const o = JSON.parse(snap);
@@ -264,6 +245,7 @@ export const store = {
     this.mode = m;
     if (m !== 'layout' && this.other && ['wall', 'opening'].includes(this.other.kind)) this.other = null;
     if (m !== 'finish' && this.other && this.other.kind === 'face') this.other = null;
+    if (m !== 'install' && this.other && this.other.kind === 'elec') this.other = null;
     this.emit('mode');
     this.emit('selection');
   },
@@ -306,10 +288,22 @@ export const store = {
       if (it) Object.assign(it, clone(alt), { params: {}, mat: kind === 'shower' ? 'metal_black' : 'white' });
     });
   },
+  // ---------------- instalacje i zakupy ----------------
+  elec(id) {
+    return (this.project.layout.elec || []).find((e) => e.id === id);
+  },
+  addExtra(x) {
+    const e = { qty: 1, price: 0, link: '', ...clone(x), id: uid('x') };
+    this.change((p) => (p.extras = [...(p.extras || []), e]));
+    return e;
+  },
   resetLayout() {
     this.change((p) => {
-      const fresh = freshLayout(p.layoutId);
+      const fresh = freshLayout();
+      // własne punkty instalacji zostają
+      fresh.elec.push(...(p.layout.elec || []).filter((e) => e.custom));
       const floors = Object.fromEntries(p.layout.rooms.map((r) => [r.id, r.floor]));
+      p.items = moveItems(p.layout, fresh, p.items);
       p.layout = fresh;
       for (const r of p.layout.rooms) if (floors[r.id]) r.floor = floors[r.id];
       for (const f of fresh.fixed) {
@@ -339,14 +333,41 @@ function defaultSettings(L) {
   };
 }
 
+// Gotowy układ: meble, dodatki do kupienia, wykończenia ścian i podłóg, stolarka, kolory elementów stałych
+export function applyPreset(p, preset) {
+  const L = p.layout;
+  p.items.push(...preset.items.map((it) => ({ ...clone(it), id: uid('i') })));
+  p.extras = [...(p.extras || []), ...(preset.extras || []).map((x) => ({ ...clone(x), id: uid('x') }))];
+  Object.assign(p.finishes, preset.finishes || {});
+  for (const [rid, fl] of Object.entries(preset.floors || {})) {
+    const r = L.rooms.find((x) => x.id === rid);
+    if (r) r.floor = fl;
+  }
+  Object.assign(p.settings, preset.settings || {});
+  // układ może zamienić wannę na prysznic (lub odwrotnie)
+  const alt = preset.settings && preset.settings.bath && L.bathAlt && L.bathAlt[preset.settings.bath];
+  const bathIt = p.items.find((i) => i.id === 'fx-bath');
+  if (alt && bathIt && bathIt.type !== alt.type) Object.assign(bathIt, clone(alt), { params: {}, mat: preset.settings.bath === 'shower' ? 'metal_black' : 'white' });
+  for (const it of p.items) {
+    const fm = it.fixed && preset.fixedMats && preset.fixedMats[it.type];
+    if (fm) [it.mat, it.mat2] = fm;
+  }
+  if (preset.id) p.arrangement = preset.id;
+  return p;
+}
+
+export const isOurs = (p) => (p.layoutId || (p.layout && p.layout.id)) === LAYOUT_ID;
+
 // Uzupełnienie brakujących pól (projekty z wcześniejszych wersji / import)
 export function migrate(p) {
-  if (!p.layout) p.layout = freshLayout(p.layoutId || 'm39');
-  if (!p.layoutId) p.layoutId = p.layout.id || 'm39';
-  if (!LAYOUTS[p.layoutId]) p.layoutId = 'm39';
+  p.layoutId = LAYOUT_ID;
+  if (!p.layout) p.layout = freshLayout();
+  if (!p.layout.elec) p.layout.elec = freshLayout().elec;
+  if (!p.layout.height) p.layout.height = 256;
+  if (!p.layout.underlay) p.layout.underlay = freshLayout().underlay;
   p.items = (p.items || []).map((i) => ({ elev: 0, rot: 0, params: {}, mat: 'grey', mat2: 'grey', ...i, id: i.id || uid('i') }));
+  p.extras = (p.extras || []).map((x) => ({ qty: 1, price: 0, link: '', ...x, id: x.id || uid('x') }));
   p.finishes = p.finishes || {};
   p.settings = { ...defaultSettings(p.layout), ...(p.settings || {}) };
-  if (!p.layout.height) p.layout.height = 265;
   return p;
 }

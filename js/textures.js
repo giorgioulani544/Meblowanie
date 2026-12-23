@@ -674,6 +674,38 @@ export function tvScreenCanvas() {
   });
 }
 
+// Poświata Ambilight na ścianie za telewizorem (3 lub 4 strony) – barwy z obrazu na ekranie
+export function ambilightCanvas(sides = 3) {
+  return memo('ambi:' + sides, () => {
+    const W = 384, H = 256;
+    const c = cv(W, H);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const blob = (x, y, rx, ry, col) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, col);
+      g.addColorStop(0.45, col.replace(/[\d.]+\)$/, '0.32)'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    const x0 = W * 0.24, x1 = W * 0.76, y0 = H * 0.27, y1 = H * 0.73;
+    for (const [y, col] of [[0.38, 'rgba(120,110,190,0.75)'], [0.62, 'rgba(255,150,90,0.85)']]) {
+      blob(x0, H * y, W * 0.24, H * 0.36, col);
+      blob(x1, H * y, W * 0.24, H * 0.36, col);
+    }
+    for (const x of [0.32, 0.5, 0.68]) blob(W * x, y0, W * 0.24, H * 0.27, 'rgba(70,95,190,0.7)');
+    if (sides > 3) for (const x of [0.32, 0.5, 0.68]) blob(W * x, y1, W * 0.24, H * 0.27, 'rgba(255,170,100,0.7)');
+    return c;
+  });
+}
+
 // Abstrakcyjna grafika na ścianę
 export function artCanvas(seed = 1, style = 0) {
   return memo('art:' + seed + ':' + style, () => {

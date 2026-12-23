@@ -4,17 +4,26 @@ import { LAYOUTS, layoutBounds } from './layouts.js';
 import { computeFaces } from './faces.js';
 import { FLOORS, FINISHES } from './materials.js';
 import { drawSymbol } from './symbols2d.js';
-import { rad } from './util.js';
+import { rad, polyBounds } from './util.js';
 
 const thumbCache = new Map();
 
+// Wycinek rzutu dla jednego pokoju (z balkonem pokazujemy też kawałek salonu z drzwiami balkonowymi)
+export function roomBounds(L, room) {
+  if (room === 'balcony') {
+    const b = L.balconies[0];
+    return { x0: b.x - 12, y0: b.y - 8, x1: b.x + b.w + 12, y1: 30 };
+  }
+  const r = L.rooms.find((x) => x.id === room);
+  const b = polyBounds(r.poly);
+  return { x0: b.x0 - 14, y0: b.y0 - 14, x1: b.x1 + 14, y1: b.y1 + 14 };
+}
 // Miniatura: podłogi w kolorze palety, lica ścian w kolorze wykończenia, meble symbolami 2D.
-export function drawArrangementThumb(canvas, A) {
-  const L = LAYOUTS[A.layoutId];
+export function drawArrangementThumb(canvas, A, { bounds = null, pad = 10 } = {}) {
+  const L = A.layout || LAYOUTS[A.layoutId];
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const b = layoutBounds(L);
-  const pad = 10;
+  const b = bounds || layoutBounds(L);
   const s = Math.min((W - pad * 2) / (b.x1 - b.x0), (H - pad * 2) / (b.y1 - b.y0));
   const ox = (W - (b.x1 - b.x0) * s) / 2 - b.x0 * s;
   const oy = (H - (b.y1 - b.y0) * s) / 2 - b.y0 * s;
@@ -67,7 +76,7 @@ export function drawArrangementThumb(canvas, A) {
   }
   // meble (najpierw dywany, potem reszta, na końcu ścienne)
   const bathKind = A.settings && A.settings.bath;
-  const fixed = L.fixed.map((f) => {
+  const fixed = A.fixedItems || L.fixed.map((f) => {
     const alt = f.id === 'fx-bath' && bathKind && L.bathAlt && L.bathAlt[bathKind];
     return { elev: 0, mat: 'white', mat2: 'white', params: {}, ...f, ...(alt || {}) };
   });
@@ -91,13 +100,22 @@ export function drawArrangementThumb(canvas, A) {
   }
 }
 
-export function arrangementThumbURL(A, w = 360, h = 420) {
-  const key = `${A.id}|${w}x${h}`;
+// Zapisany projekt w postaci, którą rozumie drawArrangementThumb
+export function projectAsArrangement(p) {
+  return {
+    id: `proj|${p.id}|${p.updatedAt}`, layoutId: p.layoutId, layout: p.layout, items: p.items.filter((i) => !i.fixed && !i.hidden), fixedItems: p.items.filter((i) => i.fixed && !i.hidden).map((i) => ({ ...i })),
+    extras: p.extras || [], finishes: p.finishes || {}, floors: Object.fromEntries(p.layout.rooms.map((r) => [r.id, r.floor])), settings: p.settings || {}, fixedMats: {},
+  };
+}
+
+export function arrangementThumbURL(A, w = 360, h = 420, opts = {}) {
+  const key = `${A.id}|${w}x${h}|${opts.bounds ? Object.values(opts.bounds).join(',') : ''}`;
   if (thumbCache.has(key)) return thumbCache.get(key);
+  if (thumbCache.size > 400) thumbCache.clear();
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  drawArrangementThumb(c, A);
+  drawArrangementThumb(c, A, opts);
   const url = c.toDataURL('image/png');
   thumbCache.set(key, url);
   return url;

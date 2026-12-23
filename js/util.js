@@ -188,6 +188,10 @@ export function h(tag, attrs = {}, ...children) {
     else if (v === true) e.setAttribute(k, '');
     else e.setAttribute(k, v);
   }
+  return add(e, ...children);
+}
+// Dokłada dzieci do elementu; null, undefined i false pomija (natywne append() wypisałoby je jako tekst)
+export function add(e, ...children) {
   for (const c of children.flat()) {
     if (c === null || c === undefined || c === false) continue;
     e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
@@ -201,7 +205,8 @@ export function download(filename, blobOrText, type = 'application/json') {
   const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = filename;
+  // cudzysłowy (77"), pauzy i znaki zakazane w nazwach plików psują pobieranie
+  a.download = filename.replace(/[–—]/g, '-').replace(/["\\/:*?<>|]+/g, '').replace(/\s+/g, ' ').trim();
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {

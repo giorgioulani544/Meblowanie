@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { MATS, FLOORS, FINISHES } from './materials.js';
-import { TEX, rugCanvas, tvScreenCanvas, artCanvas } from './textures.js';
+import { TEX, rugCanvas, tvScreenCanvas, ambilightCanvas, artCanvas } from './textures.js';
 import { rng, hashStr, shade } from './util.js';
 import { isRound, cornerDims } from './catalog.js';
 
@@ -42,6 +42,7 @@ function canvasTex(key, canvasFn, srgb = true) {
 
 const matCache = new Map();
 export const LAMP_MATS = new Set(); // abażury – świecą wieczorem
+export const GLOW_MATS = new Set(); // poświata Ambilight – widoczna tylko wieczorem
 function stdMat(key, opts) {
   if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial(opts));
   return matCache.get(key);
@@ -380,12 +381,15 @@ B.tvstand = (g, it) => {
 B.tv = (g, it) => {
   const frame = M(it.mat);
   const stand = it.params?.stand;
-  const feet = stand ? 7 : 0;
+  const panelH = it.params?.ph; // wysokość samego ekranu z karty produktu
+  const feet = stand ? (panelH ? Math.max(2, it.h - panelH) : 7) : 0;
   const th = stand ? 4 : Math.min(it.d, 4);
   const sh = it.h - feet;
   if (stand) {
     for (const sx of [-1, 1]) {
-      box(g, 3, feet + 6, Math.min(it.d, 26), M('metal_black'), sx * it.w * 0.36, 0, 0);
+      const lx = it.params?.legs ? it.params.legs / 2 : it.w * 0.36;
+      box(g, 2.4, feet + 5, 2.4, M('metal_black'), sx * lx, 0.6, 0);
+      box(g, 2.4, 1, Math.min(it.d, 40), M('metal_black'), sx * lx, 0, 0);
     }
   }
   box(g, it.w, sh, th, frame, 0, feet, stand ? 0 : -it.d / 2 + th / 2);
@@ -397,7 +401,25 @@ B.tv = (g, it) => {
   const m = new THREE.Mesh(geo, screenMat);
   m.position.set(0, (feet + sh / 2) * S, ((stand ? th / 2 : -it.d / 2 + th) + 0.05) * S);
   g.add(m);
+  if (on && it.params?.amb) {
+    const glow = ambiMat(it.params.amb);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(it.w * 1.9 * S, sh * 2.1 * S), glow);
+    pl.position.set(0, (feet + sh / 2) * S, (-it.d / 2 + 0.4) * S);
+    pl.renderOrder = 2;
+    pl.raycast = () => {};
+    g.add(pl);
+  }
 };
+function ambiMat(sides) {
+  const key = 'sp:ambi' + sides;
+  if (!matCache.has(key)) {
+    const mat = new THREE.MeshBasicMaterial({ map: canvasTex('ambi' + sides, () => ambilightCanvas(sides)), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
+    mat.visible = false;
+    matCache.set(key, mat);
+    GLOW_MATS.add(mat);
+  }
+  return matCache.get(key);
+}
 
 B.shelf = (g, it) => {
   const sh = M(it.mat), fr = M(it.mat2);
@@ -446,7 +468,7 @@ B.nightstand = (g, it) => {
 B.wallshelf = (g, it) => box(g, it.w, it.h, it.d, M(it.mat));
 
 B.floorlamp = (g, it) => {
-  const sh = M(it.mat), fr = M(it.mat2);
+  const fr = M(it.mat2);
   cyl(g, 14, 15, 2.5, fr, 0, 0, 0, 32);
   cyl(g, 1, 1, it.h - 28, fr, 0, 2.5, 0, 10);
   const shadeMat = stdMat('lampshade:' + it.mat, { ...materialOpts(MATS[it.mat] || {}), side: THREE.DoubleSide, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0 });
@@ -460,7 +482,7 @@ B.pendant = (g, it, ctx) => {
   const sh = stdMat('pendant:' + it.mat, { ...materialOpts(MATS[it.mat] || {}), side: THREE.DoubleSide });
   cyl(g, 3, it.w / 2, it.h, sh, 0, 0, 0, 32, true);
   cyl(g, 4, 4, 4, sh, 0, it.h - 2, 0, 16);
-  const cable = Math.max(1, (ctx?.H || 265) - it.elev - it.h);
+  const cable = Math.max(1, (ctx?.H || 256) - it.elev - it.h);
   cyl(g, 0.3, 0.3, cable, SPECIAL.book1, 0, it.h, 0, 6);
   cyl(g, 6, 6, 2, sh, 0, it.h + cable - 2, 0, 16);
   sphere(g, 5, SPECIAL.bulb, 0, 4, 0);

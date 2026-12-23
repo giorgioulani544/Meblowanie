@@ -46,6 +46,7 @@ export const MATS = {
   velvet_ochre: { n: 'Welur musztardowy', c: '#b5873a', r: 0.55, g: 'Tkaniny' },
   velvet_green: { n: 'Welur butelkowa zieleń', c: '#2e4d41', r: 0.55, g: 'Tkaniny' },
   velvet_navy: { n: 'Welur granatowy', c: '#283552', r: 0.55, g: 'Tkaniny' },
+  velvet_brown: { n: 'Welur ciemnobrązowy', c: '#5d473a', r: 0.6, g: 'Tkaniny' },
   leather_cognac: { n: 'Skóra koniak', c: '#8a5430', r: 0.45, g: 'Tkaniny' },
   velvet_grey: { n: 'Welur szary', c: '#77797c', r: 0.55, g: 'Tkaniny' },
   leather_black: { n: 'Skóra czarna', c: '#1f1f20', r: 0.4, g: 'Tkaniny' },
