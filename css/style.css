@@ -354,7 +354,7 @@ dialog.ask .btn-row { margin: 0; }
 .pphoto img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pphoto canvas { width: 78%; height: 78%; object-fit: contain; }
 .pphoto.sym { background: var(--soft); }
-.pphoto.r3d { background: #e9e8e4; }
+.pphoto.r3d { background: #d9d7d1; }
 .pphoto .sign { display: contents; }
 .pphoto .sign svg { width: 62%; height: 62%; fill: none; stroke: #7d828a; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .pphoto.tvpic canvas { width: 100%; height: 100%; object-fit: cover; }

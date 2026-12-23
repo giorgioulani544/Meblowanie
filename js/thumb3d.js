@@ -16,11 +16,12 @@ function makeKit() {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.3;
   pmrem.dispose();
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(2, 4, 3);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c4, 0.6), sun);
+  // światło głównie z jednej strony: przy równym oświetleniu białe meble są płaską białą plamą
+  const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+  sun.position.set(-1.5, 4, 2.5);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c4, 0.4), sun);
   return { renderer, scene, camera: new THREE.PerspectiveCamera(28, 1, 0.01, 50) };
 }
 // po chwili bez pracy oddaje kontekst WebGL: telefony mają ich mało
