@@ -88,6 +88,10 @@ centymetry, oś X biegnie w prawo, Y w dół, a góra rzutu to wschód.
 | `host.js`, `sync.js` | okna z pytaniami i zapis plików; wspólna baza projektów, gdy aplikacja działa jako strona w Claude |
 | `ui*.js`, `gallery.js`, `catalog.js` | interfejs, miniatury, meble o dowolnych wymiarach |
 
+Ta sama aplikacja działa jako strona w Claude. Składają się na nią `index.html`, `css/`, `js/` i `docs/podklad-16.jpg`
+(three.js przychodzi wtedy z CDN), a strona musi mieć włączone funkcje `db` i `downloads`. Projekty są wtedy wspólne dla
+wszystkich urządzeń, a zamiast zdjęć ze sklepu widać miniatury 3D.
+
 Po zmianach w układach, produktach albo wymiarach uruchom test (Node 22 lub nowszy, ok. 15 sekund):
 
 ```bash
