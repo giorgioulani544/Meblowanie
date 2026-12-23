@@ -3,14 +3,17 @@
 
 import { store } from './store.js';
 import { MATS, FLOORS, FINISHES } from './materials.js';
-import { TYPES, typeLayer, isRound, footprintRects, footprintPolys, cornerOutline } from './catalog.js';
+import { typeLayer, isRound, footprintRects, footprintPolys, cornerOutline } from './catalog.js';
+import { collisionsOf, NO_COLLIDE } from './collisions.js';
+import { drawInstallations, hitElec } from './installations.js';
 import { drawSymbol } from './symbols2d.js';
+import { pushWall } from './scale.js';
 import { computeFaces, faceFinish, defaultFinish, OUTSIDE } from './faces.js';
 import { wallIsHoriz, wallStart, wallLen, layoutBounds, doorSwing } from './layouts.js';
 import { floorPattern2D } from './textures.js';
 import {
-  clamp, rad, deg, rectCorners, toLocal, toWorld, polyArea, polyLabelPoint, pointInPoly, polysOverlap,
-  rectPoly, itemAABB, fmtArea, fmtM, shade, distToSeg, round,
+  clone, clamp, rad, deg, rectCorners, toLocal, toWorld, polyArea, polyLabelPoint, pointInPoly,
+  itemAABB, fmtArea, fmtM, round,
 } from './util.js';
 
 const ACCENT = '#2f7cf6';
@@ -21,9 +24,6 @@ const polyBoundsOf = (poly) => {
   }
   return { x0, y0, x1, y1 };
 };
-const NO_COLLIDE = new Set(['rug', 'floorzone', 'pendant', 'curtain', 'blind', 'tracklight', 'walllamp']);
-const SEATS = new Set(['chair', 'stool', 'officechair', 'bench', 'pouf']);
-const TABLES = new Set(['table', 'desk', 'coffeetable', 'kbase']);
 
 export class Plan2D {
   constructor(canvas) {
@@ -33,7 +33,9 @@ export class Plan2D {
     this.ox = 0;
     this.oy = 0;
     this.dpr = 1;
-    this.opts = { snap: true, grid: false, labels: true, dims: true, guides: true, underlay: false, underlayOpacity: 0.45, measure: false, showNames: false };
+    this.opts = { snap: true, grid: false, labels: true, dims: true, guides: true, underlay: false, underlayOpacity: 0.45, measure: false, showNames: false, elec: true, cables: false, pipes: false };
+    this.hot = null; // { items:Set, elec:Set } – podświetlenie elementów z listy analizy
+    this.placing = null; // typ dodawanego punktu instalacji
     this.drag = null;
     this.pointers = new Map();
     this.hover = null;
@@ -69,9 +71,12 @@ export class Plan2D {
     if (!p || !this.cw) return;
     const b = layoutBounds(p.layout);
     const pad = 46;
-    this.scale = Math.min((this.cw - pad * 2) / b.w, (this.ch - pad * 2) / b.h);
+    // przyciski i podpowiedź leżą na rzucie – mieszkanie ma się zmieścić między nimi
+    const ins = this.insets ? this.insets() : { top: 0, bottom: 0 };
+    const top = Math.max(pad, ins.top + 34), bottom = Math.max(pad, ins.bottom + 12);
+    this.scale = Math.max(0.2, Math.min((this.cw - pad * 2) / b.w, (this.ch - top - bottom) / b.h));
     this.ox = (this.cw - b.w * this.scale) / 2 - b.x0 * this.scale;
-    this.oy = (this.ch - b.h * this.scale) / 2 - b.y0 * this.scale;
+    this.oy = top + (this.ch - top - bottom - b.h * this.scale) / 2 - b.y0 * this.scale;
     this.autoFit = false;
     this.render();
   }
@@ -114,43 +119,8 @@ export class Plan2D {
 
   // ---------------------------------------------------------------- kolizje
   computeCollisions() {
-    const p = store.project;
-    const res = new Map();
-    const items = p.items.filter((i) => !NO_COLLIDE.has(i.type));
-    // obrys rzeczywisty (narożnik = kilka prostokątów, więc stolik może stać w jego „zatoce”)
-    const polys = new Map(items.map((i) => [i.id, footprintPolys(i)]));
-    const hit = (pa, pb, eps) => pa.some((a) => pb.some((b) => polysOverlap(a, b, eps) > 0));
-    for (let a = 0; a < items.length; a++) {
-      const A = items[a];
-      for (let b = a + 1; b < items.length; b++) {
-        const Bi = items[b];
-        if ((SEATS.has(A.type) && TABLES.has(Bi.type)) || (SEATS.has(Bi.type) && TABLES.has(A.type))) continue;
-        if (!(A.elev < Bi.elev + Bi.h - 0.5 && Bi.elev < A.elev + A.h - 0.5)) continue;
-        if (hit(polys.get(A.id), polys.get(Bi.id), 0.6)) {
-          res.set(A.id, 'item');
-          res.set(Bi.id, 'item');
-        }
-      }
-      // ściany
-      for (const w of p.layout.walls) {
-        if (hit(polys.get(A.id), [rectPoly(w)], 0.6)) {
-          res.set(A.id, 'wall');
-          break;
-        }
-      }
-    }
-    // drzwi – obszar otwierania
-    for (const o of p.layout.openings) {
-      if (o.type === 'window') continue;
-      const sw = this.doorSwing(o);
-      if (!sw) continue;
-      for (const A of items) {
-        if (res.has(A.id) || A.elev > 200) continue;
-        if (hit(polys.get(A.id), [sw.poly], 1)) res.set(A.id, 'door');
-      }
-    }
-    this.collisions = res;
-    return res;
+    this.collisions = collisionsOf(store.project.layout, store.project.items);
+    return this.collisions;
   }
   doorSwing(o) {
     return doorSwing(store.project.layout, o);
@@ -192,13 +162,14 @@ export class Plan2D {
       ctx.restore();
       ctx.strokeStyle = '#555';
       ctx.lineWidth = 2 * lw;
+      // balustrada z trzech stron (bok przy elewacji otwarty)
+      const out = b.y < 0 ? b.y : b.y + b.h, inn = b.y < 0 ? b.y + b.h : b.y;
       ctx.beginPath();
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(b.x, b.y + b.h);
-      ctx.lineTo(b.x + b.w, b.y + b.h);
-      ctx.lineTo(b.x + b.w, b.y);
+      ctx.moveTo(b.x, inn);
+      ctx.lineTo(b.x, out);
+      ctx.lineTo(b.x + b.w, out);
+      ctx.lineTo(b.x + b.w, inn);
       ctx.stroke();
-      this.label(ctx, 'Balkon', b.x + b.w / 2, b.y + b.h / 2, 11, '#777');
     }
 
     // podłogi
@@ -229,7 +200,7 @@ export class Plan2D {
     }
 
     const items = p.items;
-    const dim = mode !== 'furnish' ? 0.35 : 1;
+    const dim = mode === 'install' ? 0.55 : mode !== 'furnish' ? 0.35 : 1;
     ctx.globalAlpha = dim;
     for (const it of items.filter((i) => typeLayer(i.type) === 'rug')) this.drawItem(ctx, it, lw);
     ctx.globalAlpha = 1;
@@ -247,13 +218,37 @@ export class Plan2D {
     for (const it of items.filter((i) => typeLayer(i.type) === 'ceiling')) this.drawItem(ctx, it, lw);
     ctx.globalAlpha = 1;
 
+    // instalacje: gniazdka, przewody, rury
+    if (mode === 'furnish' || mode === 'install') {
+      drawInstallations(ctx, L, {
+        scale: s,
+        show: { elec: this.opts.elec || mode === 'install', cables: this.opts.cables, pipes: this.opts.pipes },
+        sel: store.other?.kind === 'elec' ? store.other.id : null,
+        hot: this.hot?.elec,
+        labels: mode === 'install',
+        label: (...a) => this.label(...a),
+      });
+    }
+    if (this.hot?.items?.size) {
+      ctx.strokeStyle = '#f08c00';
+      ctx.lineWidth = 3 * lw;
+      for (const it of items) {
+        if (!this.hot.items.has(it.id)) continue;
+        ctx.beginPath();
+        rectCorners(it.x, it.y, it.w, it.d, it.rot || 0).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+
     // etykiety pomieszczeń
     if (this.opts.labels) {
       for (const r of L.rooms) {
         const [lx, ly] = polyLabelPoint(r.poly);
         this.label(ctx, r.name, lx, ly - 7 / s, 12, '#3b3b3b', true);
-        this.label(ctx, fmtArea(polyArea(r.poly)), lx, ly + 8 / s, 11, '#666', false);
+        if (store.mode !== 'install') this.label(ctx, fmtArea(polyArea(r.poly)), lx, ly + 8 / s, 11, '#666', false);
       }
+      for (const b of L.balconies || []) this.balconyLabel(ctx, b, items);
     }
 
     // kolizje
@@ -568,10 +563,24 @@ export class Plan2D {
           ry1 = Math.max(ry1, y);
         }
         const [lx, ly] = polyLabelPoint(r.poly);
-        if (this.opts.labels) this.label(ctx, `${fmtM(rx1 - rx0)} × ${fmtM(ry1 - ry0)} m`, lx, ly + 22 / this.scale, 10, '#8a8f94');
+        // w małym pokoju przy oddalonym widoku trzecia linijka tylko zasłaniałaby meble
+        if (Math.min(rx1 - rx0, ry1 - ry0) * this.scale < 110) continue;
+        if (this.opts.labels && store.mode !== 'install') this.label(ctx, `${fmtM(rx1 - rx0)} × ${fmtM(ry1 - ry0)} m`, lx, ly + 22 / this.scale, 10, '#8a8f94');
       }
     }
     ctx.restore();
+  }
+
+  // podpis balkonu tam, gdzie nie zasłaniają go meble: pośrodku, przy balustradzie albo przy ścianie
+  balconyLabel(ctx, b, items) {
+    const text = `Balkon ${fmtM(b.w)} × ${fmtM(b.h)} m`, s = this.scale;
+    ctx.font = `${11 / s}px Inter, system-ui, sans-serif`;
+    const hw = ctx.measureText(text).width / 2 + 2 / s, hh = 8 / s;
+    const boxes = items.map(itemAABB);
+    const covered = ([x, y]) => boxes.reduce((a, q) => a + Math.max(0, Math.min(x + hw, q.x1) - Math.max(x - hw, q.x0)) * Math.max(0, Math.min(y + hh, q.y1) - Math.max(y - hh, q.y0)), 0);
+    const [x, y] = [0.5, 0.86, 0.14].flatMap((v) => [0.5, 0.72, 0.28].map((u) => [clamp(b.x + b.w * u, b.x + Math.min(hw, b.w / 2), b.x + b.w - Math.min(hw, b.w / 2)), b.y + b.h * v]))
+      .reduce((a, q) => (covered(q) < covered(a) - 1 ? q : a));
+    this.label(ctx, text, x, y, 11, '#777');
   }
 
   drawSelection(ctx, lw) {
@@ -708,7 +717,7 @@ export class Plan2D {
     ctx.font = '11px system-ui, sans-serif';
     ctx.textBaseline = 'bottom';
     ctx.fillText(`${len} cm`, x + px + 6, y + 2);
-    // kompas: strzałka N z planu wskazuje w prawo
+    // kompas: na tym rzucie północ jest po lewej, a okna patrzą w górę – na wschód
     const cx = this.cw - 30, cy = this.ch - 30;
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.beginPath();
@@ -719,16 +728,16 @@ export class Plan2D {
     ctx.stroke();
     ctx.fillStyle = '#333';
     ctx.beginPath();
-    ctx.moveTo(cx + 14, cy);
-    ctx.lineTo(cx - 6, cy - 6);
-    ctx.lineTo(cx - 2, cy);
-    ctx.lineTo(cx - 6, cy + 6);
+    ctx.moveTo(cx - 14, cy);
+    ctx.lineTo(cx + 6, cy - 6);
+    ctx.lineTo(cx + 2, cy);
+    ctx.lineTo(cx + 6, cy + 6);
     ctx.closePath();
     ctx.fill();
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    ctx.fillText('N', cx + 8, cy - 11);
+    ctx.fillText('N', cx - 7, cy - 11);
     ctx.textAlign = 'start';
   }
 
@@ -778,6 +787,21 @@ export class Plan2D {
       if (d < bestD) {
         bestD = d;
         best = f;
+      }
+    }
+    return best;
+  }
+  // najbliższy punkt na licu ściany: { x, y, nx, ny, room } – do wstawiania własnych gniazdek
+  wallPoint(wx, wy) {
+    let best = null, bd = 60;
+    for (const f of this.faces || []) {
+      if (f.room === OUTSIDE) continue;
+      const along = f.along === 'x' ? wx : wy, c = f.along === 'x' ? wy : wx;
+      const u = clamp(along, f.u0 + 4, f.u1 - 4);
+      const d = Math.hypot(along - u, c - f.coord);
+      if (d < bd) {
+        bd = d;
+        best = f.along === 'x' ? { x: Math.round(u), y: f.coord, nx: 0, ny: f.ny, room: f.room } : { x: f.coord, y: Math.round(u), nx: f.nx, ny: 0, room: f.room };
       }
     }
     return best;
@@ -927,6 +951,19 @@ export class Plan2D {
       return;
     }
 
+    if (mode === 'install') {
+      const L = store.project.layout;
+      if (this.placing) {
+        const w = this.wallPoint(wx, wy);
+        if (w && this.onPlaceElec) this.onPlaceElec(this.placing, w);
+        return;
+      }
+      const el = hitElec(L, wx, wy, this.scale, e.pointerType && e.pointerType !== 'mouse');
+      store.selectOther(el ? 'elec' : null, el?.id);
+      this.drag = el && el.custom ? { elec: el.id, sx, sy, started: false } : { pan: true, sx, sy, ox: this.ox, oy: this.oy };
+      this.render();
+      return;
+    }
     if (mode === 'finish') {
       const f = this.hitFace(wx, wy);
       if (f) store.selectOther('face', f.key);
@@ -948,7 +985,7 @@ export class Plan2D {
       const w = this.hitWall(wx, wy);
       if (w) {
         store.selectOther('wall', w.id);
-        this.drag = { wall: w.id, sx, sy, wx, wy, x0: w.x, y0: w.y, started: false };
+        this.drag = { wall: w.id, sx, sy, wx, wy, layout0: clone(store.project.layout), items0: clone(store.project.items), started: false };
         return;
       }
       const r = this.hitRoom(wx, wy);
@@ -1004,7 +1041,8 @@ export class Plan2D {
       } else if (store.mode === 'layout') {
         if (this.hitOpening(wx, wy) || this.hitWall(wx, wy)) cur = 'pointer';
       } else if (store.mode === 'finish' && (this.hitFace(wx, wy) || this.hitRoom(wx, wy))) cur = 'pointer';
-      if (this.opts.measure) cur = 'crosshair';
+      else if (store.mode === 'install' && hitElec(store.project.layout, wx, wy, this.scale)) cur = 'pointer';
+      if (this.opts.measure || (store.mode === 'install' && this.placing)) cur = 'crosshair';
       this.canvas.style.cursor = cur;
       return;
     }
@@ -1105,12 +1143,16 @@ export class Plan2D {
         it.y = Math.round(cy * 10) / 10;
         if (isRound(it) && it.type !== 'rug' && it.type !== 'table' && it.type !== 'coffeetable') it.d = it.w;
       }, { ids: [it.id] });
+    } else if (d.elec) {
+      const q = this.wallPoint(wx, wy);
+      const el = store.elec(d.elec);
+      if (q && el) store.live(() => Object.assign(el, q));
     } else if (d.wall) {
       const L = store.project.layout;
       const w = L.walls.find((x) => x.id === d.wall);
       const horiz = wallIsHoriz(w);
       let delta = Math.round(horiz ? wy - d.wy : wx - d.wx);
-      store.live((p) => moveWall(p, w, horiz ? 'y' : 'x', (horiz ? d.y0 : d.x0) + delta));
+      store.live((p) => pushWall(p, d.wall, delta, d.layout0, d.items0));
     } else if (d.opening) {
       const L = store.project.layout;
       const o = L.openings.find((x) => x.id === d.opening);
@@ -1138,28 +1180,4 @@ export class Plan2D {
     this.snapLines = [];
     this.render();
   }
-}
-
-// Przesunięcie ściany prostopadle + korekta wierzchołków pomieszczeń leżących na jej licach
-export function moveWall(p, w, axis, newPos) {
-  const L = p.layout;
-  const old = axis === 'x' ? w.x : w.y;
-  const delta = newPos - old;
-  if (!delta) return;
-  const size = axis === 'x' ? w.w : w.h;
-  const faces = [old, old + size];
-  const along0 = axis === 'x' ? w.y : w.x, along1 = axis === 'x' ? w.y + w.h : w.x + w.w;
-  for (const r of L.rooms) {
-    for (const v of r.poly) {
-      const c = axis === 'x' ? v[0] : v[1];
-      const a = axis === 'x' ? v[1] : v[0];
-      if (a < along0 - 1 || a > along1 + 1) continue;
-      if (faces.some((f) => Math.abs(f - c) < 1)) {
-        if (axis === 'x') v[0] += delta;
-        else v[1] += delta;
-      }
-    }
-  }
-  if (axis === 'x') w.x = newPos;
-  else w.y = newPos;
 }

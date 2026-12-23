@@ -6,9 +6,10 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { store } from './store.js';
 import { computeFaces, faceFinish, faceRects, OUTSIDE } from './faces.js';
-import { buildItem, disposeObject, M, floorMat, finishMat, SPECIAL, slatGeometries, mergeInto, setMaxAnisotropy, LAMP_MATS } from './models3d.js';
+import { buildItem, disposeObject, M, floorMat, finishMat, SPECIAL, slatGeometries, mergeInto, setMaxAnisotropy, LAMP_MATS, GLOW_MATS } from './models3d.js';
 import { FINISHES } from './materials.js';
-import { wallIsHoriz, wallStart, layoutBounds, doorSwing } from './layouts.js';
+import { wallIsHoriz, wallStart, wallThick, layoutBounds, doorSwing, HEAT_GUESS } from './layouts.js';
+import { ELEC, WALL_ELEC } from './installations.js';
 import { pointInPoly, polyLabelPoint, polyBounds, rad, clamp, rectCorners, distToPolyEdges, distToSeg } from './util.js';
 import { typeLayer } from './catalog.js';
 
@@ -23,7 +24,7 @@ export class View3D {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.15;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
@@ -45,6 +46,7 @@ export class View3D {
     this.controls.minDistance = 0.5;
     this.controls.maxDistance = 40;
     this.controls.addEventListener('change', () => (this.dirty = true));
+    this.controls.addEventListener('start', () => (this.framed = null));
 
     this.hemi = new THREE.HemisphereLight(0xf4f7ff, 0xb9a88f, 1.1);
     this.scene.add(this.hemi);
@@ -67,7 +69,7 @@ export class View3D {
     this.itemObjs = new Map();
     this.wallGroups = [];
 
-    this.opts = { mode: 'orbit', lighting: 'day', hour: 9, ceiling: false, autoHide: true, doorsOpen: true };
+    this.opts = { mode: 'orbit', lighting: 'day', hour: 9, ceiling: false, autoHide: true, doorsOpen: true, elec: true };
     this.walk = { yaw: 0, pitch: 0, keys: {}, pos: new THREE.Vector3() };
     this.active = false;
     this.dirty = true;
@@ -94,6 +96,7 @@ export class View3D {
     this.camera.aspect = r.width / r.height;
     this.camera.updateProjectionMatrix();
     this.dirty = true;
+    if (this.framed && this.opts.mode === 'orbit' && store.project) this.frame(this.framed);
   }
   setActive(a) {
     this.active = a;
@@ -119,7 +122,7 @@ export class View3D {
   sync(force = false) {
     const p = store.project;
     if (!p || !this.active) return;
-    const sig = JSON.stringify([p.layout, p.finishes, p.settings, this.opts.ceiling, this.opts.doorsOpen]);
+    const sig = JSON.stringify([p.layout, p.finishes, p.settings, this.opts.ceiling, this.opts.doorsOpen, this.opts.elec]);
     if (force || sig !== this.layoutSig) {
       const first = !this.layoutSig || this.layoutId !== p.id;
       this.layoutSig = sig;
@@ -230,12 +233,23 @@ export class View3D {
       if (!w) continue;
       this.buildOpening(wallMap.get(w.id), w, o, L, p.settings, revealMat);
     }
+    // gniazdka, łączniki, tablica
+    if (this.opts.elec) this.buildElec(wallMap, g, L);
+    // przypuszczalne grzejniki (rysunku ogrzewania nie było w dokumentach)
+    if (p.settings.heat) {
+      for (const h of HEAT_GUESS) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(h.w * S, 0.6, (h.h - 3) * S), M('white'));
+        m.position.set((h.x + h.w / 2) * S, 0.45, (h.y + h.h / 2 + 1) * S);
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      }
+    }
     // balkony
     for (const b of L.balconies || []) this.buildBalcony(g, b, L);
     // grunt
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0xc3c8bb, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -3.3;
+    ground.position.y = -(L.floorLevel || 330) * S - 0.2;
     ground.receiveShadow = true;
     g.add(ground);
 
@@ -244,12 +258,39 @@ export class View3D {
     this.roomLights = [];
     for (const r of L.rooms) {
       const [lx, ly] = polyLabelPoint(r.poly);
-      const l = new THREE.PointLight(0xffd6a0, 0, 0, 2);
+      const l = new THREE.PointLight(0xfff0e0, 0, 0, 2);
       l.position.set(lx * S, (H - 25) * S, ly * S);
       this.lightsGroup.add(l);
       this.roomLights.push(l);
     }
     this.applyLighting();
+  }
+
+  buildElec(wallMap, g, L) {
+    const plate = M('white');
+    for (const e of L.elec || []) {
+      if (!WALL_ELEC.has(e.t)) continue;
+      const T = ELEC[e.t];
+      const [w, h, d] = e.t === 'board' ? [e.w || 32, 62, 3] : e.t === 'bell' ? [10, 13, 4] : [8.4, 8.4, 1];
+      const wall = L.walls.find((q) => e.x - e.nx * 2 >= q.x && e.x - e.nx * 2 <= q.x + q.w && e.y - e.ny * 2 >= q.y && e.y - e.ny * 2 <= q.y + q.h);
+      const grp = new THREE.Group();
+      grp.position.set(e.x * S, e.h * S, e.y * S);
+      grp.rotation.y = Math.atan2(e.nx, e.ny);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(w * S, h * S, d * S), plate);
+      p.position.z = (d / 2) * S;
+      grp.add(p);
+      if (e.t !== 'board' && e.t !== 'bell') {
+        // kolorowy środek – ten sam kolor co na rzucie
+        const c = new THREE.Mesh(e.t === 'sw' ? new THREE.PlaneGeometry(0.052, 0.052) : new THREE.CircleGeometry(0.028, 24), new THREE.MeshStandardMaterial({ color: e.t === 'sw' ? 0xe9ecef : T.c, roughness: 0.6 }));
+        c.position.z = (d + 0.12) * S;
+        grp.add(c);
+      }
+      grp.traverse((o) => {
+        o.userData.kind = 'elec';
+        o.userData.id = e.id;
+      });
+      (wall ? wallMap.get(wall.id) : g).add(grp);
+    }
   }
 
   addSlats(wg, f, H, F) {
@@ -310,6 +351,12 @@ export class View3D {
       B(b - fw, b, c0, c1, y0, y1, frameMat);
       B(a, b, c0, c1, y1 - fw, y1, frameMat);
       B(a, b, c0, c1, y0, y0 + fw, frameMat);
+      if (o.fixed) {
+        // część stała zestawu: sama szyba w ramie
+        B(a + fw, b - fw, fc - 0.4, fc + 0.4, y0 + fw, y1 - fw, SPECIAL.glass, false);
+        if (o.sill === 0) B(a, b, t0, t1, 0, 1.5, M('graphite'));
+        return;
+      }
       const n = o.len > 110 && o.type === 'window' ? 2 : 1;
       const pw = (o.len - 2 * fw) / n;
       for (let i = 0; i < n; i++) {
@@ -335,11 +382,6 @@ export class View3D {
         const e0 = inside > 0 ? t0 - 4 : fc + fd / 2;
         const e1 = inside > 0 ? fc - fd / 2 : t1 + 4;
         B(a - 2, b + 2, e0, e1, y0 - 4, y0 - 2, M('graphite'));
-        // grzejnik pod oknem
-        if (o.sill >= 60) {
-          const rc = inside > 0 ? t1 + 7 : t0 - 7;
-          B(mid - Math.min(50, o.len / 2 - 5), mid + Math.min(50, o.len / 2 - 5), rc - 5, rc + 5, 15, Math.min(o.sill - 12, 70), M('white'));
-        }
       } else {
         // próg
         B(a, b, t0, t1, 0, 1.5, M('graphite'));
@@ -399,8 +441,9 @@ export class View3D {
     const rail = M('metal_black');
     const glass = SPECIAL.glass;
     const H = 110;
+    const out = b.y < 0 ? b.y : b.y + b.h; // krawędź od strony ulicy
     const segs = [
-      [b.x, b.y + b.h, b.x + b.w, b.y + b.h],
+      [b.x, out, b.x + b.w, out],
       [b.x, b.y, b.x, b.y + b.h],
       [b.x + b.w, b.y, b.x + b.w, b.y + b.h],
     ];
@@ -424,14 +467,14 @@ export class View3D {
     const seen = new Set();
     for (const it of p.items) {
       seen.add(it.id);
-      const geoSig = JSON.stringify({ ...it, x: 0, y: 0, rot: 0, elev: 0, price: 0, note: '', link: '' }) + (it.type === 'pendant' ? this.H : '');
+      const geoSig = JSON.stringify({ ...it, x: 0, y: 0, rot: 0, elev: 0, name: '', price: 0, note: '', link: '', prod: 0, stage: 0, bought: 0, std: 0, partOf: 0, hidden: 0, locked: 0 }) + (it.type === 'pendant' ? this.H : '');
       let rec = this.itemObjs.get(it.id);
       if (!rec || rec.geoSig !== geoSig) {
         if (rec) {
           this.itemsGroup.remove(rec.group);
           disposeObject(rec.group);
         }
-        const grp = buildItem(it, { H: this.H || 265 });
+        const grp = buildItem(it, { H: this.H || 256 });
         grp.traverse((o) => (o.userData.itemId = it.id));
         rec = { group: grp, geoSig };
         this.itemObjs.set(it.id, rec);
@@ -487,10 +530,8 @@ export class View3D {
     const evening = this.opts.lighting === 'evening';
     const b = layoutBounds(p.layout);
     const cx = ((b.x0 + b.x1) / 2) * S, cz = ((b.y0 + b.y1) / 2) * S;
-    // słońce: północ na planie = +X, wschód = +Y (strona balkonu)
     const h = clamp(this.opts.hour, 5, 20);
-    const az = rad(90 + (h - 6) * 15);
-    const el = rad(Math.max(6, 48 * Math.sin((Math.PI * (h - 5)) / 15)));
+    const { az, el } = sunPosition(h);
     const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
     this.sun.position.set(cx + dir.x * 20, dir.y * 20, cz + dir.z * 20);
     this.sun.target.position.set(cx, 0, cz);
@@ -505,12 +546,13 @@ export class View3D {
     sc.updateProjectionMatrix();
     this.sun.intensity = evening ? 0 : 2.4 + Math.sin(el) * 1.2;
     this.sun.color.set(h < 8 || h > 17 ? 0xffd8a8 : 0xfff3e0);
-    this.hemi.intensity = evening ? 0.12 : 1.45;
+    this.hemi.intensity = evening ? 0.26 : 1.45;
     this.ambient.intensity = evening ? 0.06 : 0.3;
     this.scene.environmentIntensity = evening ? 0.08 : 0.5;
     this.scene.background.set(evening ? '#1d2433' : '#dfe6ec');
-    for (const l of this.roomLights || []) l.intensity = evening ? 7 : 0;
+    for (const l of this.roomLights || []) l.intensity = evening ? 2.1 : 0;
     for (const m of LAMP_MATS) m.emissiveIntensity = evening ? 0.85 : 0;
+    for (const m of GLOW_MATS) m.visible = evening;
     // lampy z elementów
     for (const c of [...this.lightsGroup.children]) if (c.userData.itemLight) this.lightsGroup.remove(c);
     if (evening) {
@@ -518,7 +560,7 @@ export class View3D {
         const rec = this.itemObjs.get(it.id);
         const lg = rec?.group.userData.light;
         if (!lg) continue;
-        const l = new THREE.PointLight(0xffcf8f, lg.power / 40, 0, 2);
+        const l = new THREE.PointLight(0xffe2c2, lg.power / 46, 0, 2);
         const v = new THREE.Vector3(lg.x * S, lg.y * S, lg.z * S);
         rec.group.updateMatrixWorld();
         v.applyMatrix4(rec.group.matrixWorld);
@@ -531,80 +573,166 @@ export class View3D {
   }
 
   // ------------------------------------------------------------------ kamera
-  bounds() {
-    const b = layoutBounds(store.project.layout);
-    return { cx: ((b.x0 + b.x1) / 2) * S, cz: ((b.y0 + b.y1) / 2) * S, size: Math.max(b.w, b.h) * S };
-  }
   resetCamera() {
-    if (this.opts.mode === 'walk') this.setMode('orbit');
-    const { cx, cz, size } = this.bounds();
-    this.controls.target.set(cx, 0.4, cz);
-    this.camera.fov = 55;
-    this.camera.updateProjectionMatrix();
-    // odległość tak, by całe mieszkanie zmieściło się w kadrze (także w wąskim panelu)
-    const half = rad(this.camera.fov / 2);
-    const dist = ((size * 0.58) / Math.tan(half)) / Math.min(1, this.camera.aspect * 0.95);
-    const dir = new THREE.Vector3(-0.18, 1.0, 0.85).normalize();
-    this.camera.position.set(cx + dir.x * dist, dir.y * dist, cz + dir.z * dist);
-    this.controls.update();
-    this.dirty = true;
+    this.frame('orbit');
   }
   topView() {
+    this.frame('top');
+  }
+  // Kadr z całym mieszkaniem: narożniki brył rzutowane na ekran mają się zmieścić i leżeć na środku,
+  // także w wąskim panelu. Dopóki nikt nie ruszy kamery, kadr dopasowuje się po zmianie wielkości okna.
+  frame(kind) {
     if (this.opts.mode === 'walk') this.setMode('orbit');
-    const { cx, cz, size } = this.bounds();
-    this.controls.target.set(cx, 0, cz);
-    const dist = ((size * 0.55) / Math.tan(rad(this.camera.fov / 2))) / Math.min(1, this.camera.aspect);
-    this.camera.position.set(cx, dist, cz + 0.01);
+    const cam = this.camera;
+    cam.fov = 55;
+    cam.updateProjectionMatrix();
+    const L = store.project.layout;
+    const b = layoutBounds(L);
+    const y1 = (L.height || 260) * S;
+    const pts = [];
+    for (const x of [b.x0, b.x1]) for (const z of [b.y0, b.y1]) for (const y of [0, y1]) pts.push(new THREE.Vector3(x * S, y, z * S));
+    const dir = (kind === 'top' ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(-0.18, 1.0, 0.85)).normalize();
+    const t = new THREE.Vector3(((b.x0 + b.x1) / 2) * S, kind === 'top' ? 0 : 0.4, ((b.y0 + b.y1) / 2) * S);
+    const v = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
+    let dist = 14;
+    for (let i = 0; i < 14; i++) {
+      cam.position.copy(t).addScaledVector(dir, dist);
+      cam.lookAt(t);
+      cam.updateMatrixWorld();
+      let ax = Infinity, bx = -Infinity, ay = Infinity, by = -Infinity;
+      for (const p of pts) {
+        v.copy(p).project(cam);
+        ax = Math.min(ax, v.x);
+        bx = Math.max(bx, v.x);
+        ay = Math.min(ay, v.y);
+        by = Math.max(by, v.y);
+      }
+      const hh = Math.tan(rad(cam.fov / 2)) * dist;
+      right.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
+      fwd.set(right.z, 0, -right.x);
+      // u góry zostaje miejsce na przyciski
+      t.addScaledVector(right, ((ax + bx) / 2) * hh * cam.aspect).addScaledVector(fwd, (((ay + by) / 2 + 0.05) * hh) / dir.y);
+      dist *= Math.max((bx - ax) / 2 / 0.94, (by - ay) / 2 / 0.84);
+    }
+    cam.position.copy(t).addScaledVector(dir, dist);
+    this.controls.target.copy(t);
     this.controls.update();
+    this.framed = kind;
     this.dirty = true;
   }
   // Punkt widokowy w pokoju: wolne miejsce (bez mebli), możliwie daleko od środka, patrzymy na środek
-  roomViews() {
+  // Skąd i dokąd patrzeć na pokój: sprawdzamy miejsca, w których da się stanąć (także w progu, a w otwartej kuchni
+  // również z salonu), i wybieramy kadr, w którym widać najwięcej mebli i okien z rozsądnej odległości.
+  roomView(id) {
     const p = store.project;
     const L = p.layout;
-    const blockers = p.items
-      .filter((i) => !i.hidden && (i.elev || 0) < 150 && i.h > 25 && !['rug', 'floorzone', 'pendant', 'curtain'].includes(i.type))
-      .map((i) => rectCorners(i.x, i.y, i.w + 50, i.d + 50, i.rot || 0));
-    // obszary otwierania drzwi – nie stawiamy kamery tuż przy skrzydle
-    for (const o of L.openings) {
-      const sw = doorSwing(L, o);
-      if (sw) blockers.push(sw.poly);
+    const room = L.rooms.find((r) => r.id === id);
+    if (!room) return null;
+    const poly = (i, g = 0) => rectCorners(i.x, i.y, i.w + g, i.d + g, i.rot || 0);
+    const flat = ['rug', 'floorzone', 'pendant', 'curtain'];
+    const solid = p.items.filter((i) => !i.hidden && (i.elev || 0) < 150 && i.h > 25 && !flat.includes(i.type));
+    const top = (i) => (i.elev || 0) + i.h;
+    // siatka co 6 cm: 1 – zasłania widok (ściana, skrzydło drzwi, wysoka szafa), 2 – przeszkadza tylko z bliska (np. telewizor)
+    const B = layoutBounds(L), C = 6, nx = Math.ceil((B.x1 - B.x0) / C) + 1, ny = Math.ceil((B.y1 - B.y0) / C) + 1;
+    const grid = new Uint8Array(nx * ny);
+    const mark = (x0, y0, x1, y1, v, test) => {
+      for (let a = Math.max(0, Math.floor((x0 - B.x0) / C)); a <= Math.min(nx - 1, Math.floor((x1 - B.x0) / C)); a++)
+        for (let b = Math.max(0, Math.floor((y0 - B.y0) / C)); b <= Math.min(ny - 1, Math.floor((y1 - B.y0) / C)); b++) {
+          const x = B.x0 + (a + 0.5) * C, y = B.y0 + (b + 0.5) * C;
+          if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && test(x, y) && (v === 1 || !grid[b * nx + a])) grid[b * nx + a] = v;
+        }
+    };
+    for (const i of solid) {
+      if (top(i) <= 100) continue;
+      const q = poly(i), bb = polyBounds(q);
+      mark(bb.x0, bb.y0, bb.x1, bb.y1, top(i) > 145 ? 1 : 2, (x, y) => pointInPoly(x, y, q));
     }
-    return L.rooms.map((r) => {
-      const bb = polyBounds(r.poly);
-      const [lx, ly] = polyLabelPoint(r.poly);
-      let best = null, bestScore = -Infinity;
-      for (let x = bb.x0 + 20; x < bb.x1; x += 15) {
-        for (let y = bb.y0 + 20; y < bb.y1; y += 15) {
-          if (!pointInPoly(x, y, r.poly) || distToPolyEdges(x, y, r.poly) < 30) continue;
-          if (blockers.some((b) => pointInPoly(x, y, b))) continue;
-          // jak daleko widać – odległość do środka + do najdalszego narożnika
-          const far = Math.max(...r.poly.map(([px, py]) => Math.hypot(px - x, py - y)));
-          const score = Math.hypot(x - lx, y - ly) * 0.7 + far * 0.3;
-          if (score > bestScore) {
-            bestScore = score;
-            best = [x, y];
-          }
+    for (const w of L.walls) {
+      const gaps = L.openings.filter((o) => o.wall === w.id && o.sill < 5), h = wallIsHoriz(w), s0 = wallStart(w);
+      mark(w.x, w.y, w.x + w.w, w.y + w.h, 1, (x, y) => !gaps.some((o) => (h ? x : y) - s0 > o.off && (h ? x : y) - s0 < o.off + o.len));
+    }
+    for (const [x0, y0, x1, y1] of this.doorLeaves || []) mark(Math.min(x0, x1) - 5, Math.min(y0, y1) - 5, Math.max(x0, x1) + 5, Math.max(y0, y1) + 5, 1, (x, y) => distToSeg(x, y, x0, y0, x1, y1) < 5);
+    const at = (x, y) => grid[Math.floor((y - B.y0) / C) * nx + Math.floor((x - B.x0) / C)] || 0;
+    const sees = (x0, y0, x1, y1) => {
+      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / C);
+      for (let k = 1; k < n - 1; k++) if (at(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n) === 1) return false;
+      return true;
+    };
+    // na co patrzymy: meble i okna tego pokoju; punkt celowania to przód mebla, nie środek szafy
+    const targets = [];
+    for (const i of p.items) {
+      if (i.hidden || flat.includes(i.type) || !pointInPoly(i.x, i.y, room.poly)) continue;
+      const a = rad(i.rot || 0), q = i.d / 2 + 6;
+      targets.push([i.x - Math.sin(a) * q, i.y + Math.cos(a) * q, clamp((i.w * Math.max(i.d, i.h)) / 9000, 0.35, 2)]);
+    }
+    const spots = [];
+    for (const o of L.openings) {
+      const w = L.walls.find((v) => v.id === o.wall);
+      if (!w) continue;
+      const h = wallIsHoriz(w), m = wallStart(w) + o.off + o.len / 2, door = o.type === 'door' || o.type === 'entry';
+      const pt = (t) => (h ? [m, w.y + w.h / 2 + t] : [w.x + w.w / 2 + t, m]);
+      const e = wallThick(w) / 2;
+      for (const s of [-1, 1]) {
+        if (!pointInPoly(...pt(s * (e + 8)), room.poly)) continue;
+        if (!door) targets.push([...pt(s * (e + 8)), 1.2]);
+        else if (o.type === 'door') spots.push(pt(-s * e), pt(0), pt(s * (e + 14)));
+        else spots.push(pt(s * (e + 25)), pt(s * (e + 45)));
+      }
+    }
+    const [lx, ly] = polyLabelPoint(room.poly);
+    if (!targets.length) targets.push([lx, ly, 1]);
+    const open = { kitchen: 'living', living: 'kitchen' }[room.kind];
+    const rooms = L.rooms.filter((r) => r === room || r.kind === open);
+    const swings = L.openings.map((o) => doorSwing(L, o)?.poly).filter(Boolean);
+    const half = Math.min(Math.atan(Math.tan(rad(35)) * this.camera.aspect), rad(52)) * 0.92;
+    const cone = Math.max(1, Math.round(half / (Math.PI / 12)));
+    let best = null;
+    const tryAt = (x, y) => {
+      const seen = [];
+      for (const [tx, ty, w] of targets) {
+        const d = Math.hypot(tx - x, ty - y);
+        // z bliska mebel wychodzi z kadru, z daleka robi się mały
+        if (d > 25 && sees(x, y, tx, ty)) seen.push([Math.atan2(ty - y, tx - x), w * clamp((d - 25) / 130, 0.1, 1) * clamp(1.5 - d / 900, 0.6, 1)]);
+      }
+      // ile wolnego miejsca jest tuż przed kamerą
+      const near = Array.from({ length: 24 }, (_, k) => {
+        for (let d = 12; d < 132; d += C) if (at(x + Math.cos((k * Math.PI) / 12) * d, y + Math.sin((k * Math.PI) / 12) * d)) return 1 - d / 132;
+        return 0;
+      });
+      for (let k = 0; k < 24; k++) {
+        const a = (k * Math.PI) / 12;
+        let score = 0;
+        for (const [b, w] of seen) {
+          const off = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+          if (off < half) score += w * (1 - 0.35 * (off / half));
+        }
+        for (let q = -cone; q <= cone; q++) score -= near[(k + q + 24) % 24] * 0.45;
+        if (!best || score > best.score) best = { score, pos: [x, y], look: [x + Math.cos(a) * 100, y + Math.sin(a) * 100] };
+      }
+    };
+    for (const [x, y] of spots) if (!at(x, y)) tryAt(x, y);
+    for (const gap of [52, 30, 14]) {
+      const block = solid.map((i) => poly(i, gap));
+      for (const r of rooms) {
+        const bb = polyBounds(r.poly);
+        for (let x = bb.x0 + 24; x < bb.x1; x += 18) for (let y = bb.y0 + 24; y < bb.y1; y += 18) {
+          if (!pointInPoly(x, y, r.poly) || distToPolyEdges(x, y, r.poly) < 22) continue;
+          if (block.some((b) => pointInPoly(x, y, b)) || swings.some((b) => pointInPoly(x, y, b))) continue;
+          tryAt(x, y);
         }
       }
-      if (!best) best = [lx, ly];
-      // patrz w stronę środka ciężkości pokoju (lub najdalszego narożnika, gdy stoimy w środku)
-      let look = [lx, ly];
-      if (Math.hypot(best[0] - lx, best[1] - ly) < 40) {
-        const fc = r.poly.reduce((a, c) => (Math.hypot(c[0] - best[0], c[1] - best[1]) > Math.hypot(a[0] - best[0], a[1] - best[1]) ? c : a));
-        look = fc;
-      }
-      return { id: r.id, name: r.name, pos: best, look };
-    });
+      if (best && best.score > 1.5) break;
+    }
+    return best || { pos: [lx, ly], look: [lx, ly + 100] };
   }
   goToRoom(id) {
-    const v = this.roomViews().find((x) => x.id === id);
+    const v = this.roomView(id);
     if (!v) return;
     this.setMode('walk');
     this.walk.pos.set(v.pos[0] * S, EYE * S, v.pos[1] * S);
     const dx = v.look[0] - v.pos[0], dz = v.look[1] - v.pos[1];
     this.walk.yaw = Math.atan2(-dx, -dz);
-    this.walk.pitch = -0.12;
+    this.walk.pitch = -0.2;
     this.applyWalkCamera();
   }
   setMode(m) {
@@ -677,14 +805,14 @@ export class View3D {
       // otwory drzwiowe przepuszczają
       const horiz = wallIsHoriz(w);
       const along = horiz ? px : py;
-      const pass = L.openings.some((o) => o.wall === w.id && o.sill < 5 && along > wallStart(w) + o.off + r * 0.6 && along < wallStart(w) + o.off + o.len - r * 0.6);
+      const pass = L.openings.some((o) => o.wall === w.id && o.sill < 5 && !o.fixed && along > wallStart(w) + o.off + r * 0.6 && along < wallStart(w) + o.off + o.len - r * 0.6);
       if (!pass) return true;
     }
     // otwarte skrzydła drzwi
     for (const [x0, y0, x1, y1] of this.doorLeaves || []) if (distToSeg(px, py, x0, y0, x1, y1) < r * 0.7) return true;
     // poza mieszkaniem i balkonem – nie wychodzimy
     const inRoom = L.rooms.some((rm) => pointInPoly(px, py, rm.poly));
-    const inBalc = (L.balconies || []).some((b) => px > b.x + 10 && px < b.x + b.w - 10 && py > b.y - 50 && py < b.y + b.h - 10);
+    const inBalc = (L.balconies || []).some((b) => px > b.x + 10 && px < b.x + b.w - 10 && (b.y < 0 ? py > b.y + 10 && py < b.y + b.h + 50 : py > b.y - 50 && py < b.y + b.h - 10));
     const inWall = L.walls.some((w) => px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h);
     return !(inRoom || inBalc || inWall);
   }
@@ -696,7 +824,7 @@ export class View3D {
     const L = store.project.layout;
     for (const wg of this.wallGroups) {
       const w = wg.userData.wall;
-      if (w.kind === 'part' || w.kind === 'shaft') {
+      if ((w.kind === 'part' || w.kind === 'shaft') && !w.hide) {
         this.setWallHidden(wg, false);
         continue;
       }
@@ -793,13 +921,14 @@ export class View3D {
       if (this.opts.mode === 'walk') return;
       const hit = this.pick(e);
       if (hit && hit.point) {
+        this.framed = null;
         this.controls.target.copy(hit.point);
         this.dirty = true;
       }
     });
     window.addEventListener('keydown', (e) => {
       if (!this.active || this.opts.mode !== 'walk') return;
-      if (e.target.closest && e.target.closest('input,textarea,select')) return;
+      if (e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
       this.walk.keys[e.code] = true;
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });
@@ -823,6 +952,10 @@ export class View3D {
     const hits = this.raycaster.intersectObjects(targets, true).filter((h) => h.object.visible && isVisible(h.object) && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
     for (const h of hits) {
       if (h.object.userData.itemId) return { itemId: h.object.userData.itemId, point: h.point };
+      if (h.object.userData.kind === 'elec') {
+        if (itemsOnly) continue;
+        return { elecId: h.object.userData.id, point: h.point };
+      }
       if (h.object.userData.kind === 'face') return { faceKey: h.object.userData.key, point: h.point };
       if (h.object.userData.kind === 'room') return { roomId: h.object.userData.id, point: h.point };
       if (itemsOnly) continue;
@@ -831,10 +964,20 @@ export class View3D {
     return null;
   }
 
-  screenshot() {
+  renderNow() {
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
   }
+}
+
+// Położenie słońca (połowa kwietnia / sierpnia, czas letni) dla szerokości ok. 52°N.
+// Góra rzutu (−Y) patrzy na azymut 83°, czyli prawie dokładnie na wschód; w lewo jest północ.
+function sunPosition(hour) {
+  const lat = rad(51.8), decl = rad(12);
+  const H = rad((hour - 1 - 12) * 15); // zegar letni wyprzedza słońce o ok. godzinę
+  const sinEl = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(H);
+  const el = Math.max(rad(4), Math.asin(sinEl));
+  const azN = Math.atan2(-Math.sin(H), Math.tan(decl) * Math.cos(lat) - Math.sin(lat) * Math.cos(H)); // od północy, zgodnie z zegarem
+  return { az: azN - rad(83 + 90), el };
 }
 
 function isVisible(o) {

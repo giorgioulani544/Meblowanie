@@ -188,26 +188,20 @@ export function h(tag, attrs = {}, ...children) {
     else if (v === true) e.setAttribute(k, '');
     else e.setAttribute(k, v);
   }
+  return add(e, ...children);
+}
+// Dokłada dzieci do elementu; null, undefined i false pomija (natywne append() wypisałoby je jako tekst)
+export function add(e, ...children) {
   for (const c of children.flat()) {
     if (c === null || c === undefined || c === false) continue;
     e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return e;
 }
-export function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
-export function download(filename, blobOrText, type = 'application/json') {
-  const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(a.href);
-    a.remove();
-  }, 500);
+// Adres strony albo pusty napis; „javascript:” i inne schematy odpadają
+export function safeUrl(s) {
+  const v = String(s || '').trim();
+  return /^https?:\/\//i.test(v) ? v : /^[\w-]+(\.[\w-]+)+(\/|$)/.test(v) ? 'https://' + v : '';
 }
 
 // Kolory

@@ -5,6 +5,8 @@ import { Plan2D } from './plan2d.js';
 import { View3D } from './view3d.js';
 import { UI } from './ui.js';
 import { db } from './db.js';
+import { ask, tell, embedded } from './host.js';
+import { startSync } from './sync.js';
 
 async function main() {
   const plan = new Plan2D(document.getElementById('plan'));
@@ -38,13 +40,16 @@ async function main() {
   store.on('mode', () => plan.render());
   plan.onAfterDraw = () => ui.renderStatus();
   plan.onDropTemplate = (k, wx, wy) => ui.addTemplate(k, Math.round(wx), Math.round(wy));
-  plan.onDblClick = (it) => {
-    if (it && ui.view === '2d' && window.innerWidth >= 900) return;
-  };
+  plan.onPlaceElec = (type, pt) => ui.placeElec(type, pt);
   view3d.onPick = (hit) => {
     if (!hit) {
       store.select([]);
       store.selectOther(null);
+      return;
+    }
+    if (hit.elecId) {
+      if (store.mode !== 'install') ui.setTab('install');
+      store.selectOther('elec', hit.elecId);
       return;
     }
     if (store.mode === 'finish') {
@@ -61,7 +66,15 @@ async function main() {
   };
 
   ui.init();
-  const has = await store.init();
+  await store.init();
+  document.getElementById('boot').remove();
+  const synced = startSync(ui);
+  // na nowym urządzeniu projekty mogą dopiero przyjść z bazy
+  if (embedded && !store.project) {
+    ui.toast('Szukam zapisanych projektów…');
+    await Promise.race([synced, new Promise((r) => setTimeout(r, 5000))]);
+    document.querySelector('.toast')?.remove();
+  }
   // projekt udostępniony linkiem (#p=…)
   let shared = null;
   if (/[#&]p=/.test(location.hash)) {
@@ -74,17 +87,23 @@ async function main() {
     }
     history.replaceState(null, '', location.pathname + location.search);
   }
-  if (shared && confirm(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`)) {
-    await store.importProject(shared);
-    ui.toast('Dodano udostępniony projekt.');
-  } else if (!has) ui.showWelcome();
+  if (shared && (await ask(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`, { ok: 'Otwórz' }))) {
+    try {
+      await store.importProject(shared);
+      ui.toast('Dodano udostępniony projekt.');
+    } catch (e) {
+      await tell(e.message === 'other-flat' ? 'Ten link prowadzi do projektu innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się otworzyć projektu z linku.');
+    }
+  }
+  if (!store.project) ui.showWelcome();
   if (db.isFallback) ui.toast('Uwaga: IndexedDB niedostępne – dane zapisują się w pamięci lokalnej przeglądarki.');
 
   // skróty klawiszowe
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]') || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) return;
     if (document.querySelector('.modal-bg')) {
-      if (e.key === 'Escape') document.querySelector('.modal-bg').remove();
+      const m = document.querySelector('.modal-bg');
+      if (e.key === 'Escape' && m.dataset.closable) m.remove();
       return;
     }
     if (!store.project) return;
@@ -108,12 +127,20 @@ async function main() {
       e.preventDefault();
       store.select(store.project.items.filter((i) => !i.fixed).map((i) => i.id));
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
-      if (store.deleteSelected()) e.preventDefault();
+      const el = store.other?.kind === 'elec' && store.elec(store.other.id);
+      if (el && el.custom) {
+        e.preventDefault();
+        store.change((p) => (p.layout.elec = p.layout.elec.filter((x) => x.id !== el.id)));
+        store.selectOther(null);
+      } else if (store.deleteSelected()) e.preventDefault();
     } else if (e.key === 'Escape') {
+      plan.placing = null;
+      ui.setHot(null);
       store.select([]);
       store.selectOther(null);
       plan.opts.measure = false;
       plan.measureLine = null;
+      ui.syncPlanToggles();
       plan.render();
     } else if (!ctrl && (k === 'r' || k === 'e' || k === 'q')) {
       const its = store.selectedItems().filter((i) => store.canMove(i));
@@ -157,5 +184,6 @@ function stub3D() {
 
 main().catch((e) => {
   console.error(e);
-  document.body.insertAdjacentHTML('beforeend', `<div class="fatal">Błąd uruchomienia: ${String(e.message || e)}</div>`);
+  document.getElementById('boot')?.remove();
+  document.body.append(Object.assign(document.createElement('div'), { className: 'fatal', textContent: `Błąd uruchomienia: ${e.message || e}` }));
 });

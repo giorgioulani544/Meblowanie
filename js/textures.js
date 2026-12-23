@@ -109,6 +109,7 @@ export const WOODS = {
   oak_grey: () => woodCanvas('grey', { light: '#cbc8c2', dark: '#8f8b84', knots: 2, rings: 66, seed: 41 }),
   oak_white: () => woodCanvas('white', { light: '#e9e0d2', dark: '#bfae95', knots: 1, rings: 70, warp: 0.6, seed: 47, fiber: 0.16 }),
   walnut: () => woodCanvas('walnut', { light: '#8d6749', dark: '#3a2518', knots: 2, rings: 48, warp: 1.1, seed: 53, fiber: 0.26 }),
+  oak_brown: () => woodCanvas('brown', { light: '#75624b', dark: '#3a2f23', knots: 1, rings: 68, warp: 0.6, seed: 61, fiber: 0.2 }),
   oak_smoked: () => woodCanvas('smoked', { light: '#a98260', dark: '#5c3f29', knots: 3, rings: 60, warp: 0.9, seed: 59 }),
 };
 
@@ -611,6 +612,26 @@ export function rugCanvas(pattern, c1, c2) {
         y += th + 10 + r() * 50;
       }
       ctx.globalAlpha = 1;
+    } else if (pattern === 'weave') {
+      // tkanie na płasko: gęste, lekko nierówne prążki w drugim kolorze
+      for (let y = 1; y < S; y += 4) {
+        for (let x = 0; x < S; ) {
+          const len = 10 + r() * 40;
+          ctx.globalAlpha = 0.45 + r() * 0.45;
+          ctx.fillRect(x, y + r(), len, 2.5);
+          x += len;
+        }
+      }
+      ctx.globalAlpha = 1;
+    } else if (pattern === 'grid') {
+      ctx.globalAlpha = 0.5;
+      for (let k = 1; k < 8; k++) ctx.fillRect(0, (k * S) / 8 - 2, S, 4);
+      for (let k = 1; k < 6; k++) ctx.fillRect((k * S) / 6 - 2, 0, 4, S);
+      ctx.globalAlpha = 1;
+    } else if (pattern === 'dash') {
+      ctx.globalAlpha = 0.6;
+      for (let y = 14; y < S - 20; y += 40) for (let x = 10; x < S - 8; x += 13) ctx.fillRect(x, y, 5, 30);
+      ctx.globalAlpha = 1;
     } else if (pattern === 'geo') {
       ctx.lineWidth = 4;
       for (let i = 0; i < 9; i++) {
@@ -674,6 +695,38 @@ export function tvScreenCanvas() {
   });
 }
 
+// Poświata Ambilight na ścianie za telewizorem (3 lub 4 strony) – barwy z obrazu na ekranie
+export function ambilightCanvas(sides = 3) {
+  return memo('ambi:' + sides, () => {
+    const W = 384, H = 256;
+    const c = cv(W, H);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const blob = (x, y, rx, ry, col) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, col);
+      g.addColorStop(0.45, col.replace(/[\d.]+\)$/, '0.32)'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    const x0 = W * 0.24, x1 = W * 0.76, y0 = H * 0.27, y1 = H * 0.73;
+    for (const [y, col] of [[0.38, 'rgba(120,110,190,0.75)'], [0.62, 'rgba(255,150,90,0.85)']]) {
+      blob(x0, H * y, W * 0.24, H * 0.36, col);
+      blob(x1, H * y, W * 0.24, H * 0.36, col);
+    }
+    for (const x of [0.32, 0.5, 0.68]) blob(W * x, y0, W * 0.24, H * 0.27, 'rgba(70,95,190,0.7)');
+    if (sides > 3) for (const x of [0.32, 0.5, 0.68]) blob(W * x, y1, W * 0.24, H * 0.27, 'rgba(255,170,100,0.7)');
+    return c;
+  });
+}
+
 // Abstrakcyjna grafika na ścianę
 export function artCanvas(seed = 1, style = 0) {
   return memo('art:' + seed + ':' + style, () => {
@@ -720,6 +773,7 @@ export const TEX = {
   rattan: { fn: rattan, size: [0.12, 0.12] },
   oak_white: { fn: WOODS.oak_white, size: [1, 1] },
   walnut: { fn: WOODS.walnut, size: [1, 1] },
+  oak_brown: { fn: WOODS.oak_brown, size: [1, 1] },
   brick_red: { fn: () => brickWhite('brick_red', '#cfc6b8', '#a8634a', 1.6), size: [1, 1] },
   marble: { fn: () => marbleCanvas('white', {}), size: [1.2, 1.2] },
   stone_dark: { fn: () => marbleCanvas('dark', { base: '#2c2c2d', vein: '#6d6d6e', seed: 8, dark: true }), size: [1.2, 1.2] },

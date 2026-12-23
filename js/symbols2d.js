@@ -4,7 +4,8 @@
 
 import { MATS, FLOORS } from './materials.js';
 import { shade, luminance } from './util.js';
-import { isRound, cornerDims, cornerOutline } from './catalog.js';
+import { isRound, cornerDims, cornerOutline, skinOutline } from './catalog.js';
+import { lookOf } from './looks.js';
 
 function col(id, fallback = '#9a9a9a') {
   const m = MATS[id];
@@ -462,11 +463,19 @@ D.washer = (ctx, it, s) => {
 D.rug = (ctx, it, s) => {
   const c = col(it.mat), c2 = col(it.mat2);
   const round = isRound(it);
+  const skin = lookOf(it)?.shape === 'skin';
+  const outline = () => {
+    if (round) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, it.w / 2, it.d / 2, 0, 0, Math.PI * 2);
+    } else if (skin) {
+      ctx.beginPath();
+      for (const [x, y] of skinOutline(it.w, it.d)) ctx.lineTo(x, y);
+      ctx.closePath();
+    } else rr(ctx, -it.w / 2, -it.d / 2, it.w, it.d, 2);
+  };
   ctx.save();
-  if (round) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, it.w / 2, it.d / 2, 0, 0, Math.PI * 2);
-  } else rr(ctx, -it.w / 2, -it.d / 2, it.w, it.d, 2);
+  outline();
   ctx.fillStyle = c;
   ctx.globalAlpha = 0.9;
   ctx.fill();
@@ -499,6 +508,13 @@ D.rug = (ctx, it, s) => {
       ctx.arc(i * it.w * 0.22, (i % 2) * it.d * 0.2, Math.min(it.w, it.d) * 0.22, Math.PI, 0);
       ctx.stroke();
     }
+  } else if (p === 'weave') {
+    for (let y = -it.d / 2 + 4; y < it.d / 2; y += 7) line(ctx, -it.w / 2, y, it.w / 2, y, c2, s * 0.6);
+  } else if (p === 'grid') {
+    for (let k = 1; k < 8; k++) line(ctx, -it.w / 2 + (k * it.w) / 8, -it.d / 2, -it.w / 2 + (k * it.w) / 8, it.d / 2, c2, s);
+    for (let k = 1; k < 6; k++) line(ctx, -it.w / 2, -it.d / 2 + (k * it.d) / 6, it.w / 2, -it.d / 2 + (k * it.d) / 6, c2, s);
+  } else if (p === 'dash') {
+    for (let y = -it.d / 2 + 8; y < it.d / 2 - 10; y += 14) for (let x = -it.w / 2 + 5; x < it.w / 2 - 3; x += 7) line(ctx, x, y, x, y + 9, c2, s);
   } else if (p === 'shaggy') {
     for (let i = 0; i < 60; i++) {
       const a = i * 2.4, r = (i / 60) * Math.min(it.w, it.d) * 0.5;
@@ -507,10 +523,7 @@ D.rug = (ctx, it, s) => {
   }
   ctx.restore();
   ctx.save();
-  if (round) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, it.w / 2, it.d / 2, 0, 0, Math.PI * 2);
-  } else rr(ctx, -it.w / 2, -it.d / 2, it.w, it.d, 2);
+  outline();
   ctx.strokeStyle = shade(c, -0.25);
   ctx.lineWidth = s * 0.8;
   ctx.setLineDash([4, 3]);
