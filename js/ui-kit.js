@@ -5,6 +5,7 @@ import { MATS, FLOORS, FINISHES } from './materials.js';
 import { texCanvas, TEX } from './textures.js';
 import { drawThumb } from './symbols2d.js';
 import { productImg, itemFromProduct } from './products.js';
+import { embedded } from './host.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const isPhone = () => window.innerWidth < 900;
@@ -173,7 +174,7 @@ export function productPhoto(prod, item, size = 'xs', cls = 'pphoto') {
       box.replaceChildren(h('img', { alt: '', src: url }));
     }).catch(console.warn));
   };
-  const src = productImg(prod);
+  const src = embedded ? null : productImg(prod); // strona w Claude nie wczytuje obrazów z innych serwerów
   if (!src) {
     fallback();
     return box;

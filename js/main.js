@@ -67,6 +67,7 @@ async function main() {
 
   ui.init();
   await store.init();
+  document.getElementById('boot').remove();
   const synced = startSync(ui);
   // na nowym urządzeniu projekty mogą dopiero przyjść z bazy
   if (embedded && !store.project) {
@@ -183,5 +184,6 @@ function stub3D() {
 
 main().catch((e) => {
   console.error(e);
+  document.getElementById('boot')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="fatal">Błąd uruchomienia: ${String(e.message || e)}</div>`);
 });
