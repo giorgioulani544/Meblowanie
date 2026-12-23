@@ -17,6 +17,8 @@
   --good: #1d7a34;
   --info: #3c6ea5;
   --top: 52px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   color: var(--ink);
@@ -67,7 +69,7 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 
 /* ---------- pasek górny ---------- */
 #topbar {
-  height: var(--top); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  height: calc(var(--top) + var(--safe-t)); flex: none; display: flex; align-items: center; gap: 10px; padding: var(--safe-t) 12px 0;
   background: var(--ink); color: #fff; z-index: 20;
 }
 #topbar .btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.18); }
@@ -218,6 +220,11 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .modal-body { padding: 16px 18px; overflow-y: auto; line-height: 1.5; }
 .modal-body > div > input[type='text'] { width: 100%; margin-top: 12px; }
+dialog.ask { border: 0; border-radius: 12px; padding: 18px; width: min(400px, calc(100vw - 32px)); background: #fff; color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+dialog.ask::backdrop { background: rgba(18, 20, 24, 0.5); }
+dialog.ask p { margin: 0 0 14px; line-height: 1.5; }
+dialog.ask input { width: 100%; margin-bottom: 14px; }
+dialog.ask .btn-row { margin: 0; }
 .versions { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .ver { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
 .ver .btn-row { margin: 0; flex: none; }
@@ -343,6 +350,9 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .pphoto img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pphoto canvas { width: 78%; height: 78%; object-fit: contain; }
 .pphoto.sym { background: var(--soft); }
+.pphoto.r3d { background: #e9e8e4; }
+.pphoto .sign { display: contents; }
+.pphoto .sign svg { width: 62%; height: 62%; fill: none; stroke: #7d828a; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .pphoto.tvpic canvas { width: 100%; height: 100%; object-fit: cover; }
 .pphoto.big { width: 100%; height: 190px; border-radius: 8px; }
 .pphoto.big canvas { width: auto; height: 80%; }
@@ -425,7 +435,7 @@ h3.first { margin-top: 0; }
 
 /* ---------- telefon / tablet ---------- */
 @media (max-width: 899px) {
-  :root { --top: 50px; --navh: 58px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px); }
+  :root { --top: 50px; --navh: 58px; }
   #topbar { gap: 6px; padding: var(--safe-t) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); height: calc(var(--top) + var(--safe-t)); }
   .only-mobile { display: inline-flex !important; }
   #topbar .brand, #topbar .save-state, #topbar .help-btn, #topbar .arr-btn, #topbar > .seg:not(.view-seg) { display: none; }

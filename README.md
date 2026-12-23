@@ -83,7 +83,9 @@ centymetry, oś X biegnie w prawo, Y w dół, a góra rzutu to wschód.
 | `installations.js`, `elevation.js` | instalacje na rzucie i widoki ścian |
 | `plan2d.js`, `symbols2d.js` | rzut 2D |
 | `view3d.js`, `models3d.js`, `textures.js`, `materials.js`, `faces.js` | widok 3D |
+| `thumb3d.js` | miniatury z modeli 3D zamiast zdjęć, których nie da się wczytać |
 | `store.js`, `db.js`, `main.js` | stan, zapis w IndexedDB, start |
+| `host.js`, `sync.js` | okna z pytaniami i zapis plików; wspólna baza projektów, gdy aplikacja działa jako strona w Claude |
 | `ui*.js`, `gallery.js`, `catalog.js` | interfejs, miniatury, meble o dowolnych wymiarach |
 
 Po zmianach w układach, produktach albo wymiarach uruchom test (Node 22 lub nowszy, ok. 15 sekund):

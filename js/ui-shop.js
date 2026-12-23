@@ -7,7 +7,8 @@ import {
 } from './products.js';
 import { shoppingRows, shoppingTotals, shoppingCSV, ikeaNo, roomName, ROOM_ORDER } from './shopping.js';
 import { itemRoom, measureFirst } from './analysis.js';
-import { h, add, clone, uid, fmtMoney, download, pointInPoly } from './util.js';
+import { h, add, clone, uid, fmtMoney, pointInPoly } from './util.js';
+import { download } from './host.js';
 import { numInput, selectOf, segmented, productPhoto, isPhone } from './ui-kit.js';
 
 export const priceDate = PRICE_DATE.split('-').reverse().join('.');

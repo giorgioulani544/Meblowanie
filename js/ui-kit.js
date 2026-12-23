@@ -4,7 +4,7 @@ import { h, add } from './util.js';
 import { MATS, FLOORS, FINISHES } from './materials.js';
 import { texCanvas, TEX } from './textures.js';
 import { drawThumb } from './symbols2d.js';
-import { productImg } from './products.js';
+import { productImg, itemFromProduct } from './products.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const isPhone = () => window.innerWidth < 900;
@@ -97,7 +97,54 @@ function tvPicture(inch, amb, label) {
   return cv;
 }
 
-// ---- zdjęcie produktu (z serwera sklepu) albo symbol z rzutu, gdy zdjęcia nie ma lub się nie wczyta
+// ---- znaki dodatków, które nie mają modelu 3D: [klucze produktów, kontur w polu 24×24]
+const EXTRA_SIGNS = [
+  [/^mat\d/, 'M3 8h18v8H3zM3 12h18M7.5 8v8M12 8v8M16.5 8v8'],
+  [/^(blat|ekbacken)/, 'M2 9.5 6 7h16l-4 2.5zM2 9.5V13h16V9.5M18 13l4-2.5V7'],
+  [/^(fyndig|boholmen|kilsviken)$/, 'M3 9h18M5 9v8h14V9M11 9V4h4v2'],
+  [/^lagan_b$/, 'M8 20h8M12 20V8.5a4 4 0 0 1 8 0V11M12 14H7'],
+  [/^(nozki8|szyna_m)$/, 'M4 5h16v3H4zM8 8v10M16 8v10M6 18h4v2H6zM14 18h4v2h-4z'],
+  [/^(cokol|panel_m|front_zm|forsand_d|pax50$)/, 'M6 3h12v18H6zM15 11v3'],
+  [/^m_nar_p$/, 'M3 5h18v14H3zM12 5v14M10 11v2M14 11v2'],
+  [/^piekarnik/, 'M4 4h16v16H4zM4 8.5h16M7 12h10v5H7zM7.5 6.3h.01M11 6.3h.01'],
+  [/^plyta$/, 'M2 7h20v10H2zM5.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
+  [/^mikro$/, 'M2 6h20v12H2zM5 9h10v6H5zM18.5 9.5h.01M18.5 12h.01M18.5 14.5h.01'],
+  [/^(szyna|hugad)/, 'M2 6h20M6 6v2M10 6v2M14 6v2M18 6v2M5 8c0 5-1 8-1 12M10 8c0 5 1 8 1 12M14 8c0 5-1 8-1 12M19 8c0 5 1 8 1 12'],
+  [/^(mittled|led_|pax_led)/, 'M2 9h20v3H2zM5 15l-1 3M10 15v3M14 15v3M19 15l1 3'],
+  [/^solarvet$/, 'M2 5c5 6 15 6 20 0M6 11.5a1.5 1.5 0 1 0 .01 0M12 13a1.5 1.5 0 1 0 .01 0M18 11.5a1.5 1.5 0 1 0 .01 0'],
+  [/^(runnen|altappen)$/, 'M3 4h18v16H3zM3 9.3h18M3 14.7h18M10 4v5.3M15 9.3v5.4M8 14.7V20'],
+  [/^tykarp$/, 'M5 2h14v9H5zM5 13h14v9H5zM3 12h18M12 4.5a2 2 0 1 0 .01 0M12 15.5a2 2 0 1 0 .01 0'],
+  [/^mulig$/, 'M3 7h18M3 10h18M3 13h18M6 5v15M18 5v15'],
+  [/^koppla/, 'M2 8h14v7H2zM5 11.5h.01M9 11.5h.01M13 11.5h.01M16 11.5c4 0 5 2 5 7'],
+  [/^signum$/, 'M3 8v8h18V8M7 16V9M11 16V9M15 16V9M18 16V9'],
+  [/^(nymane_b|skurup_b)$/, 'M6 20h8M10 20 7 12l6-6M11.5 4.5 15 8l4-1-6-6z'],
+  [/^skubb$/, 'M4 5h16v6H4zM4 13h16v6H4zM10 8h4M10 16h4'],
+  [/^antilop$/, 'M8 3v7h9M17 10V7H8M8 10 5 21M16 10l3 11M7 16h10'],
+  [/^parawan$/, 'M6 3h12v18H6zM9 9l5-5M9 15l7-8'],
+  [/^uchwyt_tv$/, 'M3 4v16M3 12h5M8 6h13v12H8z'],
+  [/^soundbar/, 'M2 9.5h20v5H2zM5 12h.01M8 12h.01M16 12h.01M19 12h.01'],
+];
+const BOX_SIGN = 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8';
+function extraSign(key = '') {
+  const d = (EXTRA_SIGNS.find(([re]) => re.test(key)) || [0, BOX_SIGN])[1];
+  return h('span', { class: 'sign', html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>` });
+}
+
+// ---- miniatura 3D powstaje dopiero, gdy jej miejsce zbliża się do ekranu: w katalogu jest ich ponad 250
+const onShow = new WeakMap();
+let watcher = null;
+function whenVisible(el, fn) {
+  watcher ||= new IntersectionObserver((list) => {
+    for (const e of list) if (e.isIntersecting) {
+      watcher.unobserve(e.target);
+      onShow.get(e.target)?.();
+    }
+  }, { rootMargin: '250px' });
+  onShow.set(el, fn);
+  watcher.observe(el);
+}
+
+// ---- zdjęcie produktu z serwera sklepu; gdy go nie ma lub się nie wczyta: model 3D, a przy dodatkach znak
 export function productPhoto(prod, item, size = 'xs', cls = 'pphoto') {
   const box = h('span', { class: cls });
   const fallback = () => {
@@ -107,14 +154,24 @@ export function productPhoto(prod, item, size = 'xs', cls = 'pphoto') {
       return;
     }
     box.classList.add('sym');
-    if (!item) return;
-    const cv = h('canvas', { width: 120, height: 120 });
-    try {
-      drawThumb(cv, item);
-    } catch (e) {
+    const it = item || (prod?.t ? itemFromProduct(prod.k) : null);
+    if (!it) {
+      box.replaceChildren(extraSign(prod?.k));
       return;
     }
-    box.replaceChildren(cv);
+    // zanim powstanie miniatura 3D (albo gdy nie ma WebGL): symbol z rzutu
+    const cv = h('canvas', { width: 120, height: 120 });
+    try {
+      drawThumb(cv, it);
+      box.replaceChildren(cv);
+    } catch (e) {
+      console.warn(e);
+    }
+    whenVisible(box, () => import('./thumb3d.js').then((m) => m.itemThumb(it)).then((url) => {
+      if (!url) return;
+      box.classList.add('r3d');
+      box.replaceChildren(h('img', { alt: '', src: url }));
+    }).catch(console.warn));
   };
   const src = productImg(prod);
   if (!src) {

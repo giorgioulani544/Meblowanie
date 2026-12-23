@@ -928,7 +928,7 @@ export class View3D {
     });
     window.addEventListener('keydown', (e) => {
       if (!this.active || this.opts.mode !== 'walk') return;
-      if (e.target.closest && e.target.closest('input,textarea,select')) return;
+      if (e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
       this.walk.keys[e.code] = true;
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });

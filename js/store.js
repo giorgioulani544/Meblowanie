@@ -19,6 +19,7 @@ export const store = {
   redoStack: [],
   pending: null, // migawka przed rozpoczętą zmianą (przeciąganie)
   saveState: 'saved',
+  unsaved: false, // jest zmiana, która czeka na zapis
   clipboard: null,
 
   on(evt, fn) {
@@ -85,8 +86,8 @@ export const store = {
     const p = await db.getProject(id);
     if (p) this.setProject(migrate(p));
   },
-  async deleteProject(id) {
-    await db.deleteProject(id);
+  async deleteProject(id, opts) {
+    await db.deleteProject(id, opts);
     for (const v of await db.versions(id)) await db.deleteVersion(v.id);
     await this.reload();
     if (this.project && this.project.id === id) {
@@ -115,6 +116,20 @@ export const store = {
     await db.putProject(p);
     await this.reload();
     this.setProject(p);
+  },
+  // Nowsza wersja projektu z innego urządzenia. Zwraca true, gdy zmienił się otwarty projekt.
+  async receive(p) {
+    await db.putProject(p, { quiet: true });
+    if (this.project?.id !== p.id) return false;
+    const before = this.snapshot();
+    Object.assign(this.project, migrate(clone(p)));
+    if (this.snapshot() === before) return false;
+    this.undoStack.push(before);
+    this.redoStack = [];
+    this.sel = this.sel.filter((id) => this.project.items.some((i) => i.id === id));
+    this.emit('project', {});
+    this.emit('selection');
+    return true;
   },
   rename(name) {
     this.project.name = name;
@@ -185,6 +200,7 @@ export const store = {
   scheduleSave: null,
   async saveNow() {
     if (!this.project) return;
+    this.unsaved = false;
     this.project.updatedAt = Date.now();
     this.saveState = 'saving';
     this.emit('save');
@@ -319,7 +335,11 @@ export const store = {
   },
 };
 
-store.scheduleSave = debounce(() => store.saveNow(), 450);
+const saveSoon = debounce(() => store.saveNow(), 450);
+store.scheduleSave = () => {
+  store.unsaved = true;
+  saveSoon();
+};
 
 function defaultSettings(L) {
   const bathIt = L.fixed.find((f) => f.id === 'fx-bath');

@@ -8,6 +8,8 @@ import { computeFaces, faceFinish, faceLabel, OUTSIDE } from './faces.js';
 import { drawThumb, drawSymbol } from './symbols2d.js';
 import { MEASURES, measureValue, applyMeasures, moveItems, pushWall } from './scale.js';
 import { fixedByLook } from './looks.js';
+import { ask, askText, tell, download, embedded } from './host.js';
+import { sync } from './sync.js';
 import { PALETTES, applyPalette, paletteSwatches, layoutChanged } from './arrangements.js';
 import { projectToHash, canShareLink } from './gallery.js';
 import { shoppingTotals } from './shopping.js';
@@ -16,7 +18,7 @@ import { renderShopTab, renderProductCatalog, productSection, purchaseSection, a
 import { renderInstallTab, elecProps, placeElec, wallButton, openWalls } from './ui-install.js';
 import { $, isPhone, fmtHour, fmtNum, numInput, selectOf, segmented, swatchBg, finishBg, floorBg } from './ui-kit.js';
 import {
-  h, add, clamp, uid, fmtArea, fmtMoney, polyArea, polyBounds, pointInPoly, polyLabelPoint, rad, download, rectCorners, toWorld,
+  h, add, clamp, uid, fmtArea, fmtMoney, polyArea, polyBounds, pointInPoly, polyLabelPoint, rad, rectCorners, toWorld,
 } from './util.js';
 
 const WALL_TYPES = new Set(['tv', 'wallpanel', 'picture', 'mirror', 'curtain', 'kwall', 'hood', 'radiator', 'wallshelf', 'walllamp', 'blind']);
@@ -144,7 +146,7 @@ export class UI {
     const st = store.saveState;
     this.saveEl.textContent = st === 'saving' ? 'Zapisywanie…' : st === 'error' ? 'Błąd zapisu!' : 'Zapisano';
     this.saveEl.className = 'save-state ' + st;
-    this.saveEl.title = st === 'saved' ? 'Zmiany są zapisywane automatycznie w przeglądarce (IndexedDB)' : '';
+    this.saveEl.title = st !== 'saved' ? '' : sync.state === 'on' ? 'Zmiany zapisują się same: tutaj i na Twoim koncie, więc zobaczysz je też na innych urządzeniach' : 'Zmiany zapisują się same w tej przeglądarce';
     this.renderUndo();
   }
   renderUndo() {
@@ -167,7 +169,7 @@ export class UI {
       ['Pobierz widok 3D PNG', () => this.exportPNG('3d')],
       ['Eksport projektu (JSON)', () => this.exportJSON()],
       ['Import projektu (JSON)…', () => this.importJSON()],
-      ...(canShareLink ? [['Udostępnij link do projektu…', () => this.shareLink()]] : []),
+      ...(canShareLink && !embedded ? [['Udostępnij link do projektu…', () => this.shareLink()]] : []),
       null,
       ['Usuń projekt…', () => this.deleteProject(), 'danger'],
       ...(store.legacy.length ? [[`Stare projekty innych mieszkań (${store.legacy.length})…`, () => this.showLegacy()]] : []),
@@ -778,7 +780,7 @@ export class UI {
       h('label', { class: 'row' }, h('span', {}, 'Odblokuj elementy stałe'), h('input', { type: 'checkbox', checked: S.unlockFixed, title: 'Pozwala przesuwać kuchenkę, zlew i wyposażenie łazienki', onchange: (e) => store.change(() => (S.unlockFixed = e.target.checked)) })),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', onclick: () => this.addWall() }, '+ Ścianka działowa'),
-        h('button', { class: 'btn danger', onclick: () => confirm('Przywrócić ściany i wymiary z projektu dewelopera? Meble zostaną i wrócą na swoje miejsca przy ścianach.') && store.resetLayout() }, 'Przywróć projekt'),
+        h('button', { class: 'btn danger', onclick: async () => (await ask('Przywrócić ściany i wymiary z projektu dewelopera? Meble zostaną i wrócą na swoje miejsca przy ścianach.', { ok: 'Przywróć', danger: true })) && store.resetLayout() }, 'Przywróć projekt'),
       ),
     );
   }
@@ -1177,8 +1179,8 @@ export class UI {
         h('button', { class: 'btn', onclick: () => this.addOpening(w, 'window') }, '+ Okno'),
         h('button', { class: 'btn', onclick: () => this.addOpening(w, 'balcony') }, '+ Drzwi balk.'),
       ),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn danger', onclick: () => {
-        if (!confirm('Usunąć tę ścianę (wraz z jej oknami/drzwiami)?')) return;
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn danger', onclick: async () => {
+        if (!(await ask('Usunąć tę ścianę razem z jej oknami i drzwiami?', { ok: 'Usuń', danger: true }))) return;
         store.change(() => {
           L.walls = L.walls.filter((x) => x.id !== w.id);
           L.openings = L.openings.filter((o) => o.wall !== w.id);
@@ -1264,7 +1266,7 @@ export class UI {
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn sm', onclick: () => download(`${q.name}.json`, JSON.stringify({ app: 'meblowanie', version: 1, project: q }, null, 1)) }, 'Pobierz'),
           h('button', { class: 'btn sm danger', onclick: async () => {
-            if (!confirm(`Usunąć na zawsze projekt „${q.name}”?`)) return;
+            if (!(await ask(`Usunąć na zawsze projekt „${q.name}”?`, { ok: 'Usuń', danger: true }))) return;
             await store.deleteProject(q.id);
             fill();
           } }, 'Usuń')))));
@@ -1282,7 +1284,7 @@ export class UI {
     try {
       url = `${location.origin}${location.pathname}#${await projectToHash(store.project)}`;
     } catch (e) {
-      alert('Nie udało się przygotować linku w tej przeglądarce.');
+      tell('Nie udało się przygotować linku w tej przeglądarce.');
       return;
     }
     const inp = h('input', { type: 'text', value: url, readonly: true, onfocus: (e) => e.target.select() });
@@ -1307,12 +1309,12 @@ export class UI {
     );
     this.modal('Udostępnij projekt linkiem', content);
   }
-  renameProject() {
-    const n = prompt('Nazwa projektu:', store.project.name);
-    if (n && n.trim()) store.rename(n.trim());
+  async renameProject() {
+    const n = await askText('Nazwa projektu', store.project.name);
+    if (n) store.rename(n);
   }
   async deleteProject() {
-    if (!confirm(`Usunąć projekt „${store.project.name}” razem z jego wersjami?`)) return;
+    if (!(await ask(`Usunąć projekt „${store.project.name}” razem z jego wersjami?`, { ok: 'Usuń', danger: true }))) return;
     const next = await store.deleteProject(store.project.id);
     if (!next) this.showWelcome();
   }
@@ -1370,7 +1372,7 @@ export class UI {
         this.plan.fit();
         this.toast('Zaimportowano projekt.');
       } catch (e) {
-        alert(e.message === 'other-flat' ? 'To projekt innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się wczytać pliku. To nie jest projekt z tej aplikacji.');
+        tell(e.message === 'other-flat' ? 'To projekt innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się wczytać pliku. To nie jest projekt z tej aplikacji.');
       }
     };
     inp.click();
@@ -1411,9 +1413,11 @@ export class UI {
         ].map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, v))),
       ),
       h('h3', {}, 'Skąd są dane'),
-      h('p', {}, 'Wymiary, gniazdka i rury pochodzą z projektu dewelopera. Ceny, wymiary i zdjęcia mebli pochodzą ze stron IKEA, wymiary telewizorów ze strony Philips, a ich ceny z Ceneo. Wszystko z 23.12.2026, więc przed zakupem sprawdź link. Rysunku ogrzewania nie było, dlatego grzejniki są tylko przypuszczeniem.'),
+      h('p', {}, 'Wymiary, gniazdka i rury pochodzą z projektu dewelopera. Ceny, wymiary i zdjęcia mebli pochodzą ze stron IKEA, wymiary telewizorów ze strony Philips, a ich ceny z Ceneo. Wszystko z 23.12.2026, więc przed zakupem sprawdź link. Rysunku ogrzewania nie było, dlatego grzejniki są tylko przypuszczeniem.' + (embedded ? ' Zdjęcia ze sklepu nie mogą się tu wczytać, więc zastępują je modele 3D. Prawdziwe zobaczysz pod linkiem.' : '')),
       h('h3', {}, 'Zapisywanie'),
-      h('p', {}, 'Projekty zapisują się same w tej przeglądarce. Na inny telefon lub komputer przeniesiesz je z menu ⋯: „Udostępnij link do projektu” albo „Eksport projektu” i „Import”. „Wersje” zapamiętują kolejne etapy jednego projektu.'),
+      h('p', {}, embedded
+        ? 'Projekty zapisują się same, także na Twoim koncie, więc te same zobaczysz na telefonie i na komputerze. Gdy dwa urządzenia zmieniają ten sam projekt, zostaje późniejsza zmiana. „Wersje” zapamiętują kolejne etapy projektu, ale tylko na tym urządzeniu.'
+        : 'Projekty zapisują się same w tej przeglądarce. Na inny telefon lub komputer przeniesiesz je z menu ⋯: „Udostępnij link do projektu” albo „Eksport projektu” i „Import”. „Wersje” zapamiętują kolejne etapy jednego projektu.'),
     );
     this.modal('Pomoc', content, { wide: true });
   }

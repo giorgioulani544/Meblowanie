@@ -5,6 +5,8 @@ import { Plan2D } from './plan2d.js';
 import { View3D } from './view3d.js';
 import { UI } from './ui.js';
 import { db } from './db.js';
+import { ask, tell, embedded } from './host.js';
+import { startSync } from './sync.js';
 
 async function main() {
   const plan = new Plan2D(document.getElementById('plan'));
@@ -65,6 +67,13 @@ async function main() {
 
   ui.init();
   await store.init();
+  const synced = startSync(ui);
+  // na nowym urządzeniu projekty mogą dopiero przyjść z bazy
+  if (embedded && !store.project) {
+    ui.toast('Szukam zapisanych projektów…');
+    await Promise.race([synced, new Promise((r) => setTimeout(r, 5000))]);
+    document.querySelector('.toast')?.remove();
+  }
   // projekt udostępniony linkiem (#p=…)
   let shared = null;
   if (/[#&]p=/.test(location.hash)) {
@@ -77,12 +86,12 @@ async function main() {
     }
     history.replaceState(null, '', location.pathname + location.search);
   }
-  if (shared && confirm(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`)) {
+  if (shared && (await ask(`Otworzyć udostępniony projekt „${shared.name}”? Zostanie dodany jako kopia do Twoich projektów.`, { ok: 'Otwórz' }))) {
     try {
       await store.importProject(shared);
       ui.toast('Dodano udostępniony projekt.');
     } catch (e) {
-      alert(e.message === 'other-flat' ? 'Ten link prowadzi do projektu innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się otworzyć projektu z linku.');
+      await tell(e.message === 'other-flat' ? 'Ten link prowadzi do projektu innego mieszkania. Aplikacja obsługuje teraz tylko mieszkanie nr 16.' : 'Nie udało się otworzyć projektu z linku.');
     }
   }
   if (!store.project) ui.showWelcome();
@@ -90,7 +99,7 @@ async function main() {
 
   // skróty klawiszowe
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]') || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) return;
     if (document.querySelector('.modal-bg')) {
       const m = document.querySelector('.modal-bg');
       if (e.key === 'Escape' && m.dataset.closable) m.remove();

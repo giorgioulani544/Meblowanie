@@ -201,19 +201,6 @@ export function add(e, ...children) {
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
-export function download(filename, blobOrText, type = 'application/json') {
-  const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  // cudzysłowy (77"), pauzy i znaki zakazane w nazwach plików psują pobieranie
-  a.download = filename.replace(/[–—]/g, '-').replace(/["\\/:*?<>|]+/g, '').replace(/\s+/g, ' ').trim();
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(a.href);
-    a.remove();
-  }, 500);
-}
 
 // Kolory
 export function hexToRgb(hex) {

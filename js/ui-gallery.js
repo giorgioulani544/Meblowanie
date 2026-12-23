@@ -13,6 +13,7 @@ import { shoppingTotals } from './shopping.js';
 import { h, add, clone, uid, hashStr, fmtMoney } from './util.js';
 import { selectOf, segmented, levelIcon, isPhone } from './ui-kit.js';
 import { setTv, addProduct, priceDate } from './ui-shop.js';
+import { ask } from './host.js';
 
 const G = { view: 'cards', palette: DEFAULT_PALETTE, tv: null, mount: 'stand', plan: 'klasyk', rooms: null, mine: true, keep: true };
 const m1 = (cm) => (cm / 100).toFixed(1).replace('.', ',') + ' m';
@@ -398,8 +399,8 @@ export function renderRooms(ui, body) {
       const A = { id: `room|${room}|${k}|${sig}|${mix.tv || ''}|${mix.mount || ''}`, layoutId: LAYOUT_ID, layout: L, fixedItems: look.fixedItems, floors: look.floors, finishes: look.finishes, items: fitToLayout(buildRoom(room, k, { tv: mix.tv || null, mount: mix.mount || 'stand' }).items, L), settings: {} };
       img.src = arrangementThumbURL(A, w, hh, { bounds: b, pad: 2 });
       const on = cur[room] === k;
-      return h('button', { class: 'card' + (on ? ' on' : ''), title: on ? 'Wstaw ten wariant od nowa' : 'Podmień pokój', onclick: () => {
-        if (on && !confirm(`Ustawić pokój „${R.n}” od nowa według tego wariantu?`)) return;
+      return h('button', { class: 'card' + (on ? ' on' : ''), title: on ? 'Wstaw ten wariant od nowa' : 'Podmień pokój', onclick: async () => {
+        if (on && !(await ask(`Ustawić pokój „${R.n}” od nowa według tego wariantu?`, { ok: 'Ustaw' }))) return;
         swapRooms(ui, { [room]: k });
       } }, img, h('span', { class: 'card-name' }, v.n), h('span', { class: 'card-dims' }, `${fmtMoney(roomCost(room, k))}${room === 'living' ? ' bez TV' : ''}${on ? ' · wybrany' : ''}`));
     })));

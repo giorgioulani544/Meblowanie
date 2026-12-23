@@ -81,6 +81,7 @@ async function tx(store, mode, fn) {
 }
 
 export const db = {
+  onChange: null, // (id, usunięty) po każdej zmianie projektu zrobionej na tym urządzeniu
   get isFallback() {
     return fallback;
   },
@@ -91,11 +92,13 @@ export const db = {
   getProject(id) {
     return tx('projects', 'readonly', (s, m) => (s ? s.get(id) : m.get(id)));
   },
-  putProject(p) {
-    return tx('projects', 'readwrite', (s, m) => (s ? s.put(p) : m.set(p.id, p)));
+  async putProject(p, { quiet = false } = {}) {
+    await tx('projects', 'readwrite', (s, m) => (s ? s.put(p) : m.set(p.id, p)));
+    if (!quiet) this.onChange?.(p.id, false);
   },
-  deleteProject(id) {
-    return tx('projects', 'readwrite', (s, m) => (s ? s.delete(id) : m.delete(id)));
+  async deleteProject(id, { quiet = false } = {}) {
+    await tx('projects', 'readwrite', (s, m) => (s ? s.delete(id) : m.delete(id)));
+    if (!quiet) this.onChange?.(id, true);
   },
   async versions(projectId) {
     const db_ = await open();
