@@ -198,8 +198,10 @@ export function add(e, ...children) {
   }
   return e;
 }
-export function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Adres strony albo pusty napis; „javascript:” i inne schematy odpadają
+export function safeUrl(s) {
+  const v = String(s || '').trim();
+  return /^https?:\/\//i.test(v) ? v : /^[\w-]+(\.[\w-]+)+(\/|$)/.test(v) ? 'https://' + v : '';
 }
 
 // Kolory

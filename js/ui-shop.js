@@ -7,7 +7,7 @@ import {
 } from './products.js';
 import { shoppingRows, shoppingTotals, shoppingCSV, ikeaNo, roomName, ROOM_ORDER } from './shopping.js';
 import { itemRoom, measureFirst } from './analysis.js';
-import { h, add, clone, uid, fmtMoney, pointInPoly } from './util.js';
+import { h, add, clone, uid, fmtMoney, pointInPoly, safeUrl } from './util.js';
 import { download } from './host.js';
 import { numInput, selectOf, segmented, productPhoto, isPhone } from './ui-kit.js';
 
@@ -140,12 +140,6 @@ function extraEditor(ui, r) {
     } }, 'Usuń z listy')),
   );
 }
-export const safeUrl = (s) => {
-  const v = String(s || '').trim();
-  if (!v) return '';
-  return /^https?:\/\//i.test(v) ? v : /^[\w-]+(\.[\w-]+)+(\/|$)/.test(v) ? 'https://' + v : '';
-};
-
 async function copyIkea(ui, rows) {
   const L = rows.filter((r) => r.no && !r.bought);
   const m = new Map();

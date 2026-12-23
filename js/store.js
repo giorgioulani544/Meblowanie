@@ -3,7 +3,7 @@
 import { db } from './db.js';
 import { freshLayout, LAYOUT_ID } from './layouts.js';
 import { moveItems } from './scale.js';
-import { uid, clone, debounce } from './util.js';
+import { uid, clone, debounce, safeUrl } from './util.js';
 
 const listeners = new Map();
 const MAX_HISTORY = 150;
@@ -379,14 +379,16 @@ export function applyPreset(p, preset) {
 export const isOurs = (p) => (p.layoutId || (p.layout && p.layout.id)) === LAYOUT_ID;
 
 // Uzupełnienie brakujących pól (projekty z wcześniejszych wersji / import)
+// Każdy projekt przechodzi tędy: także z pliku, z linku i ze wspólnej bazy, więc adresy w nim mogą być cudze
 export function migrate(p) {
   p.layoutId = LAYOUT_ID;
   if (!p.layout) p.layout = freshLayout();
   if (!p.layout.elec) p.layout.elec = freshLayout().elec;
   if (!p.layout.height) p.layout.height = 256;
-  if (!p.layout.underlay) p.layout.underlay = freshLayout().underlay;
-  p.items = (p.items || []).map((i) => ({ elev: 0, rot: 0, params: {}, mat: 'grey', mat2: 'grey', ...i, id: i.id || uid('i') }));
-  p.extras = (p.extras || []).map((x) => ({ qty: 1, price: 0, link: '', ...x, id: x.id || uid('x') }));
+  const { underlay } = freshLayout();
+  p.layout.underlay = { ...underlay, ...p.layout.underlay, src: underlay.src };
+  p.items = (p.items || []).map((i) => ({ elev: 0, rot: 0, params: {}, mat: 'grey', mat2: 'grey', ...i, id: i.id || uid('i'), ...(i.link && { link: safeUrl(i.link) }) }));
+  p.extras = (p.extras || []).map((x) => ({ qty: 1, price: 0, ...x, id: x.id || uid('x'), link: safeUrl(x.link) }));
   p.finishes = p.finishes || {};
   p.settings = { ...defaultSettings(p.layout), ...(p.settings || {}) };
   return p;

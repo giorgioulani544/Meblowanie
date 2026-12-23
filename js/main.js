@@ -185,5 +185,5 @@ function stub3D() {
 main().catch((e) => {
   console.error(e);
   document.getElementById('boot')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div class="fatal">Błąd uruchomienia: ${String(e.message || e)}</div>`);
+  document.body.append(Object.assign(document.createElement('div'), { className: 'fatal', textContent: `Błąd uruchomienia: ${e.message || e}` }));
 });
