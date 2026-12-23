@@ -23,12 +23,15 @@ export const MATS = {
   olive: { n: 'Oliwkowy', c: '#6f7151', r: 0.7, g: 'Kolory' },
   blush: { n: 'Pudrowy róż', c: '#d8b6aa', r: 0.7, g: 'Kolory' },
   ochre: { n: 'Musztardowy', c: '#c0913f', r: 0.7, g: 'Kolory' },
+  sand: { n: 'Piaskowy', c: '#ab9981', r: 0.8, g: 'Kolory' },
+  camel: { n: 'Karmelowy', c: '#ab8b69', r: 0.8, g: 'Kolory' },
   // --- Drewno ---
   oak_artisan: { n: 'Dąb artisan', c: '#b6875a', r: 0.55, tex: 'oak_artisan', g: 'Drewno' },
   oak_natural: { n: 'Dąb naturalny', c: '#cfae84', r: 0.55, tex: 'oak_natural', g: 'Drewno' },
   oak_black: { n: 'Dąb czarny', c: '#2a2724', r: 0.6, tex: 'oak_black', g: 'Drewno' },
   oak_white: { n: 'Dąb bielony', c: '#dccfbb', r: 0.6, tex: 'oak_white', g: 'Drewno' },
   walnut: { n: 'Orzech amerykański', c: '#6a4a34', r: 0.5, tex: 'walnut', g: 'Drewno' },
+  oak_brown: { n: 'Dąb ciemnobrązowy', c: '#5c4b38', r: 0.55, tex: 'oak_brown', g: 'Drewno' },
   rattan: { n: 'Rattan / plecionka', c: '#c39b67', r: 0.85, tex: 'rattan', g: 'Drewno' },
   // --- Tkaniny ---
   fab_light: { n: 'Tkanina jasnoszara', c: '#c6c5c2', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
@@ -41,6 +44,9 @@ export const MATS = {
   fab_taupe: { n: 'Tkanina taupe', c: '#8e8276', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
   fab_sage: { n: 'Tkanina szałwiowa', c: '#8c9882', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
   fab_blue: { n: 'Tkanina niebieskoszara', c: '#7f92a6', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
+  fab_teal: { n: 'Tkanina morska', c: '#4a6063', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
+  fab_honey: { n: 'Tkanina miodowa', c: '#a97f4a', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
+  fab_brown: { n: 'Tkanina szarobrązowa', c: '#78716a', r: 0.95, tex: 'fabric', g: 'Tkaniny' },
   velvet_olive: { n: 'Welur oliwkowy', c: '#5f6346', r: 0.55, g: 'Tkaniny' },
   velvet_blush: { n: 'Welur pudrowy róż', c: '#cfa89c', r: 0.55, g: 'Tkaniny' },
   velvet_ochre: { n: 'Welur musztardowy', c: '#b5873a', r: 0.55, g: 'Tkaniny' },
@@ -65,7 +71,7 @@ export const MATS = {
   gold: { n: 'Złoty / mosiądz', c: '#c8a45c', r: 0.3, m: 1, g: 'Inne' },
   glass: { n: 'Szkło', c: '#dfeaee', r: 0.05, o: 0.25, g: 'Inne' },
   glass_smoke: { n: 'Szkło grafitowe', c: '#3a3d40', r: 0.05, o: 0.45, g: 'Inne' },
-  mirror: { n: 'Lustro', c: '#eef2f4', r: 0.02, m: 1, g: 'Inne' },
+  mirror: { n: 'Lustro', c: '#cfdde3', r: 0.06, m: 0.12, g: 'Inne' },
   ceramic: { n: 'Ceramika biała', c: '#f7f7f5', r: 0.2, g: 'Inne' },
   plant: { n: 'Zieleń', c: '#3e6a3a', r: 0.8, g: 'Inne' },
 };
@@ -146,6 +152,9 @@ export const RUG_PATTERNS = {
   geo: 'Geometryczny',
   border: 'Z obwódką',
   shaggy: 'Shaggy',
+  weave: 'Tkany na płasko',
+  grid: 'Kratka',
+  dash: 'Kreski',
 };
 
 export function matColor(id) {

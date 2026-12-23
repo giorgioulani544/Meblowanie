@@ -61,6 +61,10 @@ export const GROUPS = {
 };
 export const PRODUCT_CATS = [['salon', 'Salon i TV'], ['jadalnia', 'Jadalnia'], ['sypialnia', 'Sypialnia'], ['praca', 'Praca'], ['kuchnia', 'Kuchnia i AGD'], ['przedpokoj', 'Przedpokój'], ['lazienka', 'Łazienka'], ['dodatki', 'Światło i tekstylia'], ['balkon', 'Balkon']];
 
+// Cena z bezpłatną kartą IKEA Family; po ostatnim dniu promocji znika
+export function familyPrice(p, day = new Date().toLocaleDateString('sv')) {
+  return p && p.fam && day <= p.fam[1] ? { price: p.fam[0], till: p.fam[1].split('-').reverse().join('.') } : null;
+}
 export const shopOf = (p) => (p ? p.s || 'IKEA' : '');
 export function productUrl(p) {
   return p ? p.url || IKEA_P + p.u + '/' : '';

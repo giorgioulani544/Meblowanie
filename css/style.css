@@ -122,13 +122,14 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .status .hint { color: var(--muted); }
 .status .warn { color: #fff; background: var(--warn); font-weight: 600; }
 .status .warn2 { color: #fff; background: #f08c00; font-weight: 600; }
-#walkhint { justify-content: center; color: #fff; }
-#walkhint { background: none; }
-#walkhint::before { content: none; }
-#pane3d .status { color: #fff; }
-#pane3d #walkhint { display: block; text-align: center; }
-#pane3d #walkhint[hidden] { display: none; }
-#walkhint { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+#walkhint { display: block; right: auto; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 6px; background: rgba(20, 22, 26, 0.72); color: #fff; text-align: center; }
+#walkhint[hidden] { display: none; }
+#walkhint span { background: none; padding: 0; box-shadow: none; }
+#walkhint .touch { display: none; }
+@media (pointer: coarse) {
+  #walkhint .touch { display: inline; }
+  #walkhint .keys { display: none; }
+}
 
 #walkpad { position: absolute; right: 14px; bottom: 40px; width: 150px; height: 150px; display: grid; grid-template: 1fr 1fr 1fr / 1fr 1fr 1fr; gap: 4px; }
 #walkpad[hidden] { display: none; }
@@ -353,6 +354,8 @@ select.sm { padding: 4px 6px; font-size: 12.5px; }
 .shop-name { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-size: 12.5px; font-weight: 600; line-height: 1.35; display: flex; flex-direction: column; min-width: 0; }
 .shop-name small { font-weight: 400; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
 .shop-name small.tag { color: #7a5200; }
+.shop-name small.tag.fam, .fam-txt { color: var(--good); }
+.fam-note { margin: 6px 0 0; color: var(--good); }
 .shop-price { text-align: right; font-size: 12.5px; white-space: nowrap; }
 .shop-price small { display: block; color: var(--muted); font-size: 11.5px; }
 .shop-act { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11.5px; }
@@ -494,7 +497,7 @@ h3.first { margin-top: 0; }
   .tb-more select { flex: 1 1 100%; padding: 7px 8px; }
   .tb-more .hour { flex: 1 1 100%; justify-content: space-between; padding: 6px 10px; }
   .tb-more .hour input { flex: 1; width: auto; }
-  #walkpad { bottom: 16px; }
+  #walkpad { bottom: 42px; }
 
   .toast { bottom: calc(var(--navh) + var(--safe-b) + 14px); }
   body.has-sel .toast { bottom: calc(var(--navh) + var(--safe-b) + 246px); }

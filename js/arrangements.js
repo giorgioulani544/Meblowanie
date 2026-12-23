@@ -334,7 +334,7 @@ export const ROOM_VARIANTS = {
         n: 'Dąb i lamele, kolekcja STOCKHOLM', tv: 'tv77_911',
         build: (o) => join(
           [at('livR', 'lamele', 95, 0, { w: 181.5, price: 944.94, name: 'Lamele na filcu, 3 panele 60×240 (Stegu)', ...now }),
-            at('livL', 'stockholm2', 107), rug('geolog160'), P('stockholm90', 456, 124, 0), P('stockholm_l', 399, 20, 0)],
+            at('livL', 'stockholm2', 107), rug('geolog160'), P('stockholm90', 456, 124, 0), P('stockholm_l', 408, 40, 0)],
           tvSet('stockholm179', 95, o, 'tv77_911'),
           [at('livR', 'lisabo88', 281, 1), P('marenas', 655, 218, 0), P('marenas', 655, 345, 180), P('marenas', 591, 281, 270),
             livCurtain('sanela'), LIV_LIGHT('barometer'), P('ficus', 626, 24, 0)],
@@ -403,7 +403,7 @@ export const ROOM_VARIANTS = {
         build: () => ({
           items: [
             at('hallR', 'mackapar_w', 440), at('hallR', 'tjusig_l', 440, 0, now),
-            at('hallR', 'trones', 530, 0, { elev: 20 }), at('hallR', 'trones', 530, 0, { elev: 61 }),
+            at('hallR', 'trones', 530, 0, { elev: 20, note: 'w paczce są 2 sztuki' }), at('hallR', 'trones', 530, 0, { elev: 61, price: 0, partOf: 'trones', link: '' }),
             at('hallL', 'lindbyn40', 415), P('frihult_s', 324.5, 484, 0),
           ],
           extras: [],
@@ -424,8 +424,8 @@ export const ROOM_VARIANTS = {
   balcony: {
     n: 'Balkon', v: {
       fejan: { n: 'Stolik i dwa krzesła', build: () => ({ items: [P('fejan', 430, -118, 0), P('fejan_k', 384, -118, 270, { price: 0, partOf: 'fejan', link: '' }), P('fejan_k', 476, -118, 90, { price: 0, partOf: 'fejan', link: '' })], extras: [] }) },
-      djupon: { n: 'Drewniany komplet i lampka solarna', build: () => ({ items: [P('djupon', 430, -118, 0), P('askholmen_k', 385, -118, 270, { price: 0, partOf: 'djupon', link: '' }), P('askholmen_k', 475, -118, 90, { price: 0, partOf: 'djupon', link: '' })], extras: [X('solarvet', later)] }) },
-      lounge: { n: 'Dwa fotele, deski na podłodze', build: () => ({ items: [P('bondholmen_f', 420, -118, 0), P('bondholmen_f', 545, -118, 0), P('gladom', 482, -120, 0, later)], extras: [X('runnen', { qty: 5, ...later }), X('solarvet', later)] }) },
+      djupon: { n: 'Drewniany komplet i lampka solarna', build: () => ({ items: [P('djupon', 393, -158, 0), P('askholmen_k', 374, -112, 180, { price: 0, partOf: 'djupon', link: '' }), P('askholmen_k', 412, -112, 180, { price: 0, partOf: 'djupon', link: '' })], extras: [X('solarvet', later)] }) },
+      lounge: { n: 'Dwa fotele, deski na podłodze', build: () => ({ items: [P('bondholmen_f', 391, -86, 180), P('bondholmen_f', 469, -86, 180), P('gladom', 430, -160, 0, later)], extras: [X('runnen', { qty: 5, ...later }), X('solarvet', later)] }) },
       pusty: { n: 'Bez mebli', build: () => ({ items: [], extras: [] }) },
     },
   },

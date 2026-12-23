@@ -1,6 +1,6 @@
 // Lista zakupów: wiersze (meble + dodatki), sumy, numery artykułów IKEA, CSV. Czyste funkcje – bez DOM.
 
-import { product, productName, shopLabel, GROUPS } from './products.js';
+import { product, productName, familyPrice, shopLabel, GROUPS } from './products.js';
 import { itemRoom } from './analysis.js';
 import { MATS } from './materials.js';
 import { TYPES } from './catalog.js';
@@ -30,7 +30,9 @@ export function shoppingRows(p) {
       r = {
         key, kind, room, roomName: roomName(L, room), ids: [], refs: [], qty: 0, price, stage, prod, name: src.name || TYPES[src.type]?.label || 'Bez nazwy',
         sub: prod ? productName(prod)[1] : kind === 'item' ? MATS[src.mat]?.n || '' : '', size, link: src.link || '', shop: src.link ? shopLabel(src.link) : '', no: ikeaNo(prod),
-        std: !!src.std, partOf: src.partOf || '', tv: src.type === 'tv' || prod?.t === 'tv', type: src.type || '', note: '', boughtQty: 0,
+        std: !!src.std, partOf: src.partOf || '', tv: src.type === 'tv' || prod?.t === 'tv', type: src.type || '', note: '', boughtQty: 0, inStore: prod?.av === 'InStoreOnly',
+        // cena klubowa ma sens tylko przy cenie ze sklepu, nie przy wpisanej ręcznie
+        fam: prod && price === prod.pr ? familyPrice(prod) : null,
       };
       rows.set(key, r);
     }
@@ -62,6 +64,7 @@ export function shoppingTotals(p, rows = shoppingRows(p)) {
     later: sum((r) => !r.tv && r.stage === 'later'),
     bought: boughtSum, left: all - boughtSum,
     pcs: rows.reduce((a, r) => a + r.qty, 0),
+    fam: Math.round(rows.reduce((a, r) => a + (r.fam ? (r.price - r.fam.price) * (r.qty - r.boughtQty) : 0), 0)),
     noPrice: rows.filter((r) => !r.price && !r.std && !r.partOf).length,
     byRoom: ROOM_ORDER.map((id) => ({ id, name: roomName(p.layout, id), total: sum((r) => r.room === id), n: rows.filter((r) => r.room === id).length })).filter((r) => r.n),
   };
@@ -72,7 +75,7 @@ export function shoppingCSV(p) {
   const num = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
   const lines = shoppingRows(p).map((r) => [
     r.roomName, r.name, r.sub, r.size, r.qty, num(r.price), num(r.total), r.stage === 'later' ? 'później' : 'na wprowadzenie', r.bought ? 'tak' : '', r.shop, r.no, r.link,
-    [r.std ? 'prawdopodobnie w standardzie – sprawdź w umowie' : '', r.partOf ? 'w komplecie' : '', r.note].filter(Boolean).join('; '),
+    [r.std ? 'prawdopodobnie w standardzie – sprawdź w umowie' : '', r.partOf ? 'w komplecie' : '', r.inStore ? 'tylko w sklepie stacjonarnym' : '', r.fam ? `z kartą IKEA Family ${num(r.fam.price)} zł do ${r.fam.till}` : '', r.note].filter(Boolean).join('; '),
   ]);
   const t = shoppingTotals(p);
   lines.push([], ['RAZEM', '', '', '', t.pcs, '', num(t.all)], ['w tym telewizor', '', '', '', '', '', num(t.tv)], ['na wprowadzenie (bez TV)', '', '', '', '', '', num(t.start)]);

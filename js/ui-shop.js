@@ -3,7 +3,7 @@
 import { store } from './store.js';
 import { TYPES } from './catalog.js';
 import {
-  PRODUCTS, PRODUCT_CATS, GROUPS, PRICE_DATE, product, productName, productUrl, itemLinks, itemFromProduct, extraFromProduct, tvDims, packInfo, findAlternatives, allegroSearch,
+  PRODUCTS, PRODUCT_CATS, GROUPS, PRICE_DATE, product, productName, familyPrice, productUrl, itemLinks, itemFromProduct, extraFromProduct, tvDims, packInfo, findAlternatives, allegroSearch,
 } from './products.js';
 import { shoppingRows, shoppingTotals, shoppingCSV, ikeaNo, roomName, ROOM_ORDER } from './shopping.js';
 import { itemRoom, measureFirst } from './analysis.js';
@@ -43,6 +43,7 @@ export function renderShopTab(ui, body) {
       t.bought ? line('już kupione', t.bought) : null,
       t.bought ? line('zostało do kupienia', t.left, 'strong') : null,
     ),
+    t.fam ? h('p', { class: 'fam-note small' }, `Z bezpłatną kartą IKEA Family zapłacisz teraz o ${fmtMoney(t.fam)} mniej. Ceny klubowe i ich terminy są przy produktach.`) : null,
     h('label', { class: 'row' }, h('span', {}, 'Mój budżet [zł]'), numInput(budget || '', (v) => store.change(() => (p.settings.budget = Math.max(0, v))), { step: 500, placeholder: 'wpisz', title: 'Mój budżet [zł]' })),
   );
   if (budget) {
@@ -106,6 +107,8 @@ function shopRow(ui, r) {
       r.size || r.no ? h('small', { title: r.no ? 'Wymiary i numer artykułu IKEA' : 'Wymiary' }, [r.size, r.no].filter(Boolean).join(' · ')) : null,
       r.std ? h('small', { class: 'tag' }, 'zwykle w standardzie – sprawdź umowę') : null,
       r.partOf ? h('small', { class: 'tag' }, 'w komplecie') : null,
+      r.inStore ? h('small', { class: 'tag' }, 'tylko w sklepie stacjonarnym') : null,
+      r.fam ? h('small', { class: 'tag fam' }, `z kartą IKEA Family ${fmtPrice(r.fam.price)} do ${r.fam.till}`) : null,
       r.note ? h('small', { class: 'tag' }, r.note) : null,
     ),
     h('div', { class: 'shop-price' }, h('b', {}, r.total ? fmtMoney(r.total) : r.std || r.partOf ? '0 zł' : 'brak ceny'), r.qty > 1 && r.price ? h('small', {}, `${r.qty} × ${fmtPrice(r.price)}`) : r.qty > 1 ? h('small', {}, `${r.qty} szt.`) : null),
@@ -218,18 +221,21 @@ export function productSection(ui, panel, it) {
   const card = h('div', { class: 'prod-card' });
   if (prod) {
     const pk = packInfo(prod);
+    const fam = Number(it.price) === prod.pr ? familyPrice(prod) : null;
     const [, sub] = productName(prod);
     add(card,
       productPhoto(prod, it, 's', 'pphoto big'),
       sub ? h('div', { class: 'small in2' }, sub) : null,
       h('div', { class: 'prod-price in2' }, h('b', {}, it.std ? '0 zł' : fmtPrice(it.price)), prod.was && Number(it.price) === prod.pr ? h('s', { class: 'muted' }, fmtPrice(prod.was)) : null, prod.r ? h('span', { class: 'muted small' }, `★ ${String(prod.r[0]).replace('.', ',')} (${prod.r[1]})`) : null),
+      fam ? h('div', { class: 'small fam-txt in2' }, `Z bezpłatną kartą IKEA Family: ${fmtPrice(fam.price)} (do ${fam.till})`) : null,
       it.partOf ? h('div', { class: 'small muted in2' }, 'Cena wliczona w komplet.') : null,
       h('div', { class: 'prod-links in2' }, ...links.map(([l, u]) => extLink(l, u, 'btn sm'))),
       ikeaNo(prod) ? h('div', { class: 'small muted' }, `Nr artykułu ${ikeaNo(prod)}`) : null,
+      prod.av === 'InStoreOnly' ? h('div', { class: 'small' }, 'Do kupienia tylko w sklepie stacjonarnym, bez wysyłki.') : null,
       pk ? h('div', { class: 'small muted' }, `Największa paczka: ${pk.l}×${pk.w}×${pk.h} cm, ${String(pk.kg).replace('.', ',')} kg${pk.n > 1 ? ` (paczek: ${pk.n})` : ''} – ${pk.ok ? 'przejdzie przez drzwi, zmierz jeszcze windę i schody' : 'może nie przejść przez drzwi 80 cm'}.`) : null,
     );
   } else {
-    if (it.std) add(card, h('p', { class: 'small' }, 'Zwykle jest w standardzie wykończenia mieszkań SIM, dlatego liczę 0 zł. Sprawdź w umowie. Gdyby jej nie było, zobacz zamienniki poniżej.'));
+    if (it.std) add(card, h('p', { class: 'small' }, 'Zwykle jest w standardzie wykończenia mieszkań SIM, dlatego w sumie jest 0 zł. Sprawdź to w umowie. Gdyby standard jej nie obejmował, niżej są zamienniki z cenami.'));
     else if (it.type === 'kbase' || it.partOf) add(card, h('p', { class: 'small muted' }, it.partOf === 'panel' ? 'Docina się to z panelu maskującego i blatu, które są na liście zakupów. Osobno nic nie kosztuje.' : it.partOf ? 'Element w komplecie z innym meblem.' : 'Element bez przypisanego produktu.'));
     if (links.length) add(card, h('div', { class: 'prod-links' }, ...links.map(([l, u]) => extLink(l, u, 'btn sm'))));
   }
@@ -245,7 +251,7 @@ export function productSection(ui, panel, it) {
 }
 function altList(ui, it) {
   const list = findAlternatives(store.project, it);
-  if (!list.length) return h('p', { class: 'small muted' }, 'Nie mam w katalogu zamienników dla tego elementu.');
+  if (!list.length) return h('p', { class: 'small muted' }, 'W katalogu nie ma zamienników dla tego elementu.');
   const fit = list.filter((a) => a.fits).length;
   return h('div', { class: 'pick-list' },
     h('p', { class: 'small muted' }, fit === list.length ? `Wszystkie (${fit}) zmieszczą się w tym miejscu.` : `W tym miejscu zmieści się ${fit} z ${list.length}. Resztę możesz wstawić, ale trzeba będzie przestawić inne meble.`),
@@ -285,7 +291,7 @@ function swapMattress(p, bed) {
   const np = product(`mat${mw}${letter}`) || product(`mat${mw}a`);
   if (np) Object.assign(x, extraFromProduct(np.k), { qty: x.qty });
   else Object.assign(x, { prod: undefined, name: `Materac ${mw}×200`, price: 0, link: allegroSearch(`materac ${mw}x200`) });
-  return np ? `Materac na liście zmieniłem na ${mw}×200.` : `Materac ${mw}×200 dobierz osobno (cena na liście: 0 zł).`;
+  return np ? `Materac na liście ma teraz rozmiar ${mw}×200.` : `Materac ${mw}×200 dobierz osobno (cena na liście: 0 zł).`;
 }
 
 // cena, link, termin i notatka – dla każdego mebla
@@ -313,7 +319,7 @@ export function placeTv(ui, p, tv, stand) {
   let msg = '';
   if (stand && cab && prod && prod.stand.legs + 4 > cab.w) {
     stand = false;
-    msg = `Nogi tego telewizora (${Math.round(prod.stand.legs)} cm) są szersze niż szafka, więc powiesiłem go na ścianie.`;
+    msg = `Nogi tego telewizora (${Math.round(prod.stand.legs)} cm) są szersze niż szafka, więc wisi teraz na ścianie.`;
   }
   tv.params = { ...(tv.params || {}), stand };
   if (prod) {

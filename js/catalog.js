@@ -564,6 +564,17 @@ export function cornerOutline(it) {
   return pts;
 }
 
+// Obrys dywanika w kształcie skóry; w = dłuższy bok. Połowa szerokości w kolejnych miejscach długości, wygładzona.
+const SKIN = [0.3, 0.62, 0.84, 0.97, 0.93, 0.84, 0.82, 0.9, 1, 0.98, 0.93, 0.99, 0.86, 0.5];
+export function skinOutline(w, d, n = 40) {
+  const half = (t) => {
+    const x = t * (SKIN.length - 1), i = Math.min(SKIN.length - 2, Math.floor(x)), f = (1 - Math.cos((x - i) * Math.PI)) / 2;
+    return SKIN[i] * (1 - f) + SKIN[i + 1] * f;
+  };
+  const side = (s) => Array.from({ length: n }, (_, i) => [(i / (n - 1) - 0.5) * w, (s * half(i / (n - 1)) * d) / 2]);
+  return [...side(-1), ...side(1).reverse()];
+}
+
 export function typeLayer(type) {
   return (TYPES[type] && TYPES[type].layer) || 'floor';
 }

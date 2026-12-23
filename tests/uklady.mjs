@@ -1,7 +1,8 @@
 // Sprawdza gotowe układy bez przeglądarki: node tests/uklady.mjs (Node 22 lub nowszy)
 // Szuka kolizji mebli, ścian i drzwi oraz błędów z analizy (zasłonięte gniazdka, za wąskie przejścia, TV w złym miejscu).
 import { PLANS, ROOM_VARIANTS, buildArrangement, arrangementProject } from '../js/arrangements.js';
-import { TVS } from '../js/products.js';
+import { TVS, PRODUCTS, familyPrice } from '../js/products.js';
+import { LOOKS } from '../js/looks.js';
 import { collisionsOf } from '../js/collisions.js';
 import { analyze } from '../js/analysis.js';
 import { MEASURES, measureValue, applyMeasures, moveItems } from '../js/scale.js';
@@ -39,4 +40,20 @@ for (const id of Object.keys(PLANS)) {
   }
 }
 group('inne wymiary pokoi', moved);
+
+// dane produktów: wygląd w 3D przypisany do istniejących produktów, sensowne wymiary i ceny klubowe
+const gridOk = (g) => (Array.isArray(g)
+  ? ['|', '/'].includes(g[0]) && g.length > 1 && typeof g.at(-1) !== 'number' && g.slice(1).every((e, i, a) => (typeof e === 'number' ? e > 0 && typeof a[i + 1] !== 'number' : gridOk(e)))
+  : ['d', 'o', 'g', 'm', '_'].includes(g));
+const keys = new Set(PRODUCTS.map((p) => p.k));
+const data = [
+  ...(keys.size < PRODUCTS.length ? ['powtórzony klucz produktu'] : []),
+  ...Object.keys(LOOKS).filter((k) => !keys.has(k)).map((k) => `looks.js: nie ma produktu „${k}”`),
+  ...Object.entries(LOOKS).filter(([, l]) => l.grid && !gridOk(l.grid)).map(([k]) => `looks.js: błędny podział frontu „${k}”`),
+  ...PRODUCTS.filter((p) => !(p.pr > 0) || ['w', 'd', 'h'].some((a) => a in p && !(p[a] > 0))).map((p) => `${p.k}: cena albo wymiar`),
+  ...PRODUCTS.filter((p) => p.fam && (!(p.fam[0] < p.pr) || !familyPrice(p, p.fam[1]) || familyPrice(p, '2100-01-01'))).map((p) => `${p.k}: cena IKEA Family`),
+];
+bad += data.length;
+console.log(`${data.length ? 'ŹLE' : 'OK '} dane produktów: ${PRODUCTS.length} produktów, ${data.length} problemów`);
+data.slice(0, 20).forEach((e) => console.log('  ' + e));
 process.exitCode = bad ? 1 : 0;

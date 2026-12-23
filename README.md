@@ -17,7 +17,7 @@ instalacji, także na telefonie. Projekty zapisują się w przeglądarce.
   gdzie nie wiercić.
 - **Zakupy**: 307 produktów IKEA oraz telewizory i kilka rzeczy z innych sklepów, z ceną, wymiarami, wielkością paczek
   i zamiennikami, które zmieszczą się w tym samym miejscu. Podział „na start” i „później”, budżet, eksport CSV,
-  lista „Zmierz przed zamówieniem”.
+  lista „Zmierz przed zamówieniem”. Przy produktach w promocji jest też cena z bezpłatną kartą IKEA Family i jej termin.
 - **Ściany i podłogi**: 21 palet, farby, lamele, beton, płytki, panele.
 - **Wymiary**: tabela na pomiary po odbiorze. Po wpisaniu wyników ściany ustawiają się same, a meble idą za nimi.
 - **Udostępnianie**: link z całym projektem w adresie, eksport i import, wersje projektu, zdjęcie PNG.
@@ -31,7 +31,8 @@ instalacji, także na telefonie. Projekty zapisują się w przeglądarce.
 | Meble | karty produktów IKEA: cena, wymiary, zdjęcia, paczki |
 | Telewizory | wymiary i waga ze strony Philips, ceny z Ceneo |
 
-Ceny są z **23.12.2026**. Przed zakupem trzeba je sprawdzić pod linkiem.
+Ceny są z **23.12.2026**: tego dnia wszystkie 307 produktów IKEA było pod swoimi linkami w podanej cenie. Przed zakupem
+trzeba je sprawdzić jeszcze raz.
 
 Czego nie ma w projekcie i co jest przybliżeniem:
 
@@ -75,6 +76,7 @@ centymetry, oś X biegnie w prawo, Y w dół, a góra rzutu to wschód.
 | `layouts.js` | mieszkanie: ściany, otwory, pokoje, gniazdka, rury |
 | `arrangements.js` | układy, warianty pokoi, palety |
 | `products-data.js`, `products.js` | produkty, telewizory, zamienniki, paczki |
+| `looks.js` | wygląd konkretnych produktów w 3D: podział frontów, nogi, klosze |
 | `analysis.js`, `collisions.js` | ocena układu: gniazdka, przejścia, telewizor, kolizje |
 | `scale.js` | pomiary, przesuwanie ścian razem z meblami, miejsca „na styk” |
 | `shopping.js` | lista zakupów, sumy, CSV |
@@ -90,4 +92,5 @@ Po zmianach w układach, produktach albo wymiarach uruchom test (Node 22 lub now
 node tests/uklady.mjs
 ```
 
-Sprawdza wszystkie układy, warianty pokoi i telewizory oraz pokoje o 1–3 cm mniejsze i większe niż w projekcie.
+Sprawdza wszystkie układy, warianty pokoi i telewizory, pokoje o 1–3 cm mniejsze i większe niż w projekcie oraz dane
+produktów.

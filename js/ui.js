@@ -7,6 +7,7 @@ import { LAYOUTS, LAYOUT_ID, DEV_AREAS, wallIsHoriz, wallStart, wallLen, wallThi
 import { computeFaces, faceFinish, faceLabel, OUTSIDE } from './faces.js';
 import { drawThumb, drawSymbol } from './symbols2d.js';
 import { MEASURES, measureValue, applyMeasures, moveItems, pushWall } from './scale.js';
+import { fixedByLook } from './looks.js';
 import { PALETTES, applyPalette, paletteSwatches, layoutChanged } from './arrangements.js';
 import { projectToHash, canShareLink } from './gallery.js';
 import { shoppingTotals } from './shopping.js';
@@ -962,7 +963,7 @@ export class UI {
     }
 
     // parametry typu
-    const params = (T.params || []).filter((pr) => !pr.when || pr.when(it.params || {}));
+    const params = (T.params || []).filter((pr) => (!pr.when || pr.when(it.params || {})) && !fixedByLook(it, pr.k));
     if (params.length) {
       add(panel, h('h4', {}, 'Opcje'));
       for (const pr of params) add(panel, this.paramField(it, pr));
